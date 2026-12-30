@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF8F4">
+<title>아구마구 · QR 예약·포장 (데모)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+  body { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  body.status-mode { padding-bottom: 28px; }
+
+  /* 상단 */
+  .top { background: var(--paper); border-bottom: 1px solid var(--line); }
+  .top-inner { max-width: 640px; margin: 0 auto; padding: 13px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand { font-size: 22px; font-weight: 900; letter-spacing: -.03em; line-height: 1.15; white-space: nowrap; }
+  .brand-en { font-size: 11px; font-weight: 900; letter-spacing: .12em; color: var(--accent); margin-left: 3px; }
+  .brand-sub { font-size: 11.5px; font-weight: 700; color: var(--teal); margin-top: 2px; line-height: 1.4; }
+  .top-meta { max-width: 640px; margin: 0 auto; padding: 0 14px 10px; font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1.45; }
+  .hero-banner { margin-top: 12px; border-radius: 20px; overflow: hidden; border: 2px solid var(--line-strong); box-shadow: var(--shadow-md); background: #F3E3C8; }
+  .hero-banner img { display: block; width: 100%; height: auto; }
+
+  .wrap { max-width: 640px; margin: 0 auto; padding: 12px 14px 8px; }
+
+  /* 모드 탭 */
+  .mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; background: #EDE7DC; border-radius: 17px; padding: 5px; }
+  .mode-tab { border: none; background: transparent; border-radius: 13px; height: 52px; font-size: 18px; font-weight: 800; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 6px; letter-spacing: -.01em; }
+  .mode-tab.active { background: #FFFFFF; color: var(--ink); box-shadow: var(--shadow-sm); }
+  .mode-tab[data-mode="dine"].active { color: var(--teal); }
+  .mode-tab[data-mode="takeout"].active { color: var(--blue); }
+
+  .banner { margin-top: 10px; }
+
+  /* 패널 */
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 15px 14px; margin-top: 11px; box-shadow: var(--shadow-sm); }
+  .sec-title { font-size: 15.5px; font-weight: 900; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 7px; margin: 0 0 8px; }
+  .sec-title:not(:first-child) { margin-top: 15px; }
+  .sec-hint { font-size: 12px; font-weight: 600; color: var(--muted-2); letter-spacing: 0; }
+
+  .party-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .party-btn { height: 46px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: #fff; font-size: 16.5px; font-weight: 800; color: var(--ink-2); }
+  .party-btn.selected { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 3px 8px rgba(180, 35, 24, .25); }
+
+  .date-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .date-btn { height: 54px; border-radius: 13px; border: 1.5px solid var(--line-strong); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  .date-btn b { font-size: 16px; font-weight: 800; color: var(--ink-2); }
+  .date-btn small { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .date-btn.selected { background: var(--accent); border-color: var(--accent); box-shadow: 0 3px 8px rgba(180, 35, 24, .25); }
+  .date-btn.selected b, .date-btn.selected small { color: #fff; }
+
+  .slot-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .slot { height: 55px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; }
+  .slot-t { font-size: 16.5px; font-weight: 800; color: var(--ink); letter-spacing: -.01em; }
+  .slot-s { font-size: 10.5px; font-weight: 700; color: var(--green); }
+  .slot.selected { background: var(--accent); border-color: var(--accent); box-shadow: 0 3px 8px rgba(180, 35, 24, .25); }
+  .slot.selected .slot-t, .slot.selected .slot-s { color: #fff; }
+  .slot.full { background: #F5F0E8; border-style: dashed; border-color: var(--line-strong); }
+  .slot.full .slot-t { color: #A79E93; }
+  .slot.full .slot-s { color: var(--red); }
+  .slot.past { background: transparent; border-color: #EEE7DC; }
+  .slot.past .slot-t { color: #C4BBAF; }
+  .slot.past .slot-s { color: #C4BBAF; font-weight: 600; }
+  .slot:disabled { cursor: not-allowed; }
+
+  .pickup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .pickup-btn { height: 56px; border-radius: 13px; border: 1.5px solid var(--line-strong); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  .pickup-btn b { font-size: 16px; font-weight: 800; color: var(--ink-2); }
+  .pickup-btn small { font-size: 12.5px; font-weight: 700; color: var(--blue); }
+  .pickup-btn.selected { background: var(--blue); border-color: var(--blue); box-shadow: 0 3px 8px rgba(29, 78, 216, .22); }
+  .pickup-btn.selected b, .pickup-btn.selected small { color: #fff; }
+  .custom-time { margin-top: 10px; }
+  .custom-time label { display: block; font-size: 12.5px; font-weight: 800; color: var(--muted); margin-bottom: 5px; }
+
+  /* 메뉴 */
+  .menu-cat { margin-top: 16px; }
+  .menu-cat-title { font-size: 15px; font-weight: 900; color: var(--accent-ink); letter-spacing: .01em; padding: 0 4px 7px; display: flex; align-items: center; gap: 7px; }
+  .menu-cat-title::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .menu-item { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 13px; margin-bottom: 8px; box-shadow: var(--shadow-sm); transition: border-color .12s ease, background .12s ease; }
+  .menu-item.active { border-color: var(--accent-line); background: #FFFBF7; }
+  .menu-item.soldout { opacity: .62; background: #F6F2EC; }
+  .mi-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .mi-name { font-size: 17.5px; font-weight: 800; letter-spacing: -.01em; line-height: 1.3; }
+  .mi-price { margin-top: 3px; font-size: 15px; font-weight: 800; color: var(--accent-ink); }
+  .mi-sub { font-size: 12px; font-weight: 600; color: var(--muted-2); margin-top: 2px; }
+  .soldout-tag { font-size: 11px; font-weight: 800; background: var(--red-bg); color: var(--red); border: 1px solid var(--red-line); padding: 2px 7px; border-radius: 999px; vertical-align: 2px; margin-left: 4px; white-space: nowrap; }
+  .mi-stepper { display: flex; align-items: center; gap: 1px; flex: none; background: #F1EBE1; border-radius: 13px; padding: 3px; }
+  .step-btn { width: 40px; height: 40px; border-radius: 10px; border: none; background: #fff; font-size: 23px; font-weight: 800; color: var(--ink); box-shadow: var(--shadow-sm); display: grid; place-items: center; line-height: 1; padding: 0; }
+  .step-btn.plus { background: var(--accent); color: #fff; }
+  .step-btn:disabled { opacity: .35; box-shadow: none; }
+  .mi-qty { min-width: 30px; text-align: center; font-size: 17px; font-weight: 900; }
+  .mi-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .opt-chip { padding: 7px 13px; border-radius: 999px; border: 1.5px solid var(--line-strong); background: #fff; font-size: 14px; font-weight: 700; color: var(--muted); }
+  .opt-chip.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); font-weight: 800; }
+
+  /* 손님 정보 */
+  .field { display: block; }
+  .field > span { display: block; font-size: 13px; font-weight: 800; color: var(--muted); margin-bottom: 5px; }
+  .field em { font-style: normal; font-weight: 600; color: var(--muted-2); }
+  .field-row { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; margin-bottom: 6px; }
+  #in-phone { font-size: 19px; letter-spacing: .01em; }
+  .privacy-note { font-size: 11.5px; color: var(--muted); background: #F5F0E8; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 7px 0 12px; line-height: 1.5; }
+  .field textarea { resize: none; }
+
+  .foot-note { text-align: center; font-size: 12px; color: var(--muted-2); line-height: 1.7; margin: 18px 0 6px; }
+  .sample-note { margin: 16px 4px 2px; font-size: 12.5px; font-weight: 700; color: var(--muted); background: #F5F0E8; border: 1px dashed var(--line-strong); border-radius: 10px; padding: 8px 11px; }
+
+  /* 하단 장바구니 바 */
+  .cart-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: rgba(255, 253, 249, .95); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(31, 29, 27, .07); }
+  .cart-inner { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .cart-info { flex: 1; min-width: 0; }
+  .cart-count { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cart-total { font-size: 24px; font-weight: 900; letter-spacing: -.02em; line-height: 1.15; }
+  .cart-btn { flex: none; min-width: 156px; height: 58px; font-size: 18.5px; border-radius: 16px; padding: 0 16px; }
+
+  /* 주문 상태 화면 */
+  .status-wrap { padding-top: 16px; }
+  .status-card { background: #fff; border-radius: 24px; border: 1px solid var(--line); padding: 20px 17px 16px; box-shadow: var(--shadow-md); text-align: center; position: relative; overflow: hidden; }
+  .status-card.status-confirmed { background: linear-gradient(180deg, #F1FDF5 0%, #fff 46%); border-color: var(--green-line); }
+  .status-card.status-rejected { background: linear-gradient(180deg, #FFF5F5 0%, #fff 46%); border-color: var(--red-line); }
+  .status-card.status-proposed { background: linear-gradient(180deg, #F7F4FF 0%, #fff 46%); border-color: var(--purple-line); }
+  .status-card.celebrate { animation: pop .55s ease; }
+  @keyframes pop { 0% { transform: scale(.975); } 55% { transform: scale(1.012); } 100% { transform: scale(1); } }
+  .status-top { display: flex; justify-content: space-between; align-items: center; }
+  .status-order-label { font-size: 12px; font-weight: 700; color: var(--muted-2); }
+  .status-order-no { font-size: 78px; font-weight: 900; letter-spacing: -.045em; line-height: 1.05; margin-top: 4px; }
+  .status-badge { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 12px 20px; border-radius: 999px; font-size: 22px; font-weight: 900; letter-spacing: -.015em; border: 1.5px solid transparent; }
+  .status-badge.pending { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-line); }
+  .status-badge.confirmed { background: var(--green-bg); color: var(--green); border-color: var(--green-line); font-size: 25px; }
+  .status-badge.proposed { background: var(--purple-bg); color: var(--purple); border-color: var(--purple-line); }
+  .status-badge.rejected { background: var(--red-bg); color: var(--red); border-color: var(--red-line); }
+  .status-badge.completed { background: var(--green-bg); color: var(--green); border-color: var(--green-line); }
+  .status-badge.canceled { background: #EFEAE2; color: var(--muted); border-color: var(--line-strong); }
+  .pulse-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); animation: pulse 1.3s infinite; flex: none; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(180, 83, 9, .45); } 70% { box-shadow: 0 0 0 10px rgba(180, 83, 9, 0); } 100% { box-shadow: 0 0 0 0 rgba(180, 83, 9, 0); } }
+  .status-sub { margin-top: 10px; font-size: 15px; font-weight: 600; color: var(--muted); line-height: 1.55; }
+  .proposal-box { margin-top: 14px; background: #F5F1FF; border: 1px solid var(--purple-line); border-radius: 16px; padding: 14px; font-size: 15.5px; font-weight: 700; color: var(--ink-2); line-height: 1.5; }
+  .proposal-box strong { font-size: 23px; color: var(--purple); }
+  .proposal-actions { display: grid; grid-template-columns: 1.5fr 1fr; gap: 8px; margin-top: 12px; }
+  .proposal-actions .btn { height: 54px; font-size: 19px; }
+  .divider { height: 1px; background: var(--line); margin: 17px 0 13px; }
+  .status-summary { text-align: left; display: flex; flex-direction: column; gap: 8px; }
+  .sum-row { display: flex; justify-content: space-between; gap: 14px; font-size: 15.5px; }
+  .sum-k { color: var(--muted); font-weight: 700; flex: none; }
+  .sum-v { font-weight: 800; text-align: right; }
+  .sum-lines { display: flex; flex-direction: column; gap: 3px; }
+  .sum-line { font-size: 15px; font-weight: 700; color: var(--ink-2); }
+  .sum-total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px dashed var(--line-strong); margin-top: 4px; padding-top: 10px; }
+  .sum-total .sum-k { font-size: 16px; color: var(--ink-2); }
+  .sum-total .sum-v { font-size: 24px; font-weight: 900; color: var(--accent-ink); letter-spacing: -.02em; }
+  .status-live { margin-top: 13px; font-size: 12px; font-weight: 700; color: var(--muted-2); }
+  .live-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-right: 5px; vertical-align: 1px; }
+  .status-live.err { color: var(--red); }
+  .status-live.err .live-dot { background: var(--red); }
+  #btn-new-order { margin-top: 14px; height: 56px; font-size: 18px; }
+  .link-center { display: block; text-align: center; margin: 14px 0 8px; font-size: 14px; font-weight: 700; color: var(--muted); }
+  .sec-mini { font-size: 12px; font-weight: 800; color: var(--muted-2); text-align: left; margin-bottom: 6px; letter-spacing: .02em; }
+</style>
+</head>
+<body class="customer-page">
+
+<header class="top">
+  <div class="top-inner">
+    <div class="brand-row">
+      <div class="brand-mark">아구</div>
+      <div class="brand-text">
+        <h1 class="brand" id="shop-brand">아구마구 <span class="brand-en" id="shop-en">AGUMAGU</span></h1>
+        <p class="brand-sub" id="shop-sub">요리비아구찜 → AGUMAGU · 1월 15일(금) 리뉴얼 오픈</p>
+      </div>
+    </div>
+    <span class="demo-badge">데모 · 실제 주문 X</span>
+  </div>
+  <div class="top-meta" id="shop-meta">서울 강서구 화곡로68길 132, 1층 (등촌동) · 02-2658-0517 · 월~토 11:30~24:00 (LO 23:00)</div>
+</header>
+
+<!-- ============================== 주문 화면 ============================== -->
+<main id="view-order" class="wrap">
+
+  <div class="hero-banner"><img src="assets/agumagu-sign.jpg" alt="AGUMAGU 아구마구 간판"></div>
+
+  <div class="mode-tabs" role="tablist" aria-label="주문 방식">
+    <button type="button" class="mode-tab" data-mode="dine" role="tab">🪑 매장 예약</button>
+    <button type="button" class="mode-tab" data-mode="takeout" role="tab">🥡 포장 주문</button>
+  </div>
+
+  <div id="closed-banner" class="banner" hidden></div>
+  <div id="net-banner" class="banner red" hidden>서버에 연결하지 못했어요. 잠시 후 자동으로 다시 시도합니다.</div>
+
+  <!-- 매장 예약 입력 -->
+  <section id="dine-fields" class="panel">
+    <h2 class="sec-title">인원 <span class="sec-hint">1~12명</span></h2>
+    <div id="party-grid" class="party-grid"></div>
+
+    <h2 class="sec-title">날짜</h2>
+    <div id="date-grid" class="date-grid"></div>
+
+    <h2 class="sec-title">시간 <span class="sec-hint">30분 단위 · 남은 팀이 있는 시간만 선택</span></h2>
+    <div id="slot-grid" class="slot-grid"></div>
+  </section>
+
+  <!-- 포장 주문 입력 -->
+  <section id="takeout-fields" class="panel" hidden>
+    <h2 class="sec-title">픽업 시간 <span class="sec-hint">주문 후 바로 조리 시작</span></h2>
+    <div id="pickup-grid" class="pickup-grid"></div>
+    <div id="pickup-custom" class="custom-time" hidden>
+      <label for="pickup-select">픽업 시간 직접 선택</label>
+      <select id="pickup-select" class="select"></select>
+    </div>
+  </section>
+
+  <!-- 메뉴 -->
+  <section class="menu-section" aria-label="메뉴">
+    <p class="sample-note">🧪 <span id="sample-menu-note">샘플 메뉴·가격 (오픈 시 실제 메뉴로 교체)</span></p>
+    <div id="menu-root"></div>
+  </section>
+
+  <!-- 손님 정보 -->
+  <section class="panel customer-fields">
+    <h2 class="sec-title">주문하시는 분</h2>
+    <div class="field-row">
+      <label class="field"><span>이름</span>
+        <input id="in-name" class="input" type="text" maxlength="20" placeholder="예) 홍길동" autocomplete="name">
+      </label>
+      <label class="field"><span>휴대폰 번호</span>
+        <input id="in-phone" class="input" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="tel">
+      </label>
+    </div>
+    <p class="privacy-note">데모 버전: 실제 전화번호를 저장하므로 테스트 시 본인 번호만 입력해 주세요. (실전 도입 시 개인정보 수집·이용 동의 체크 포함)</p>
+    <label class="field"><span>요청사항 <em>(선택)</em></span>
+      <textarea id="in-note" class="input" maxlength="200" rows="2" placeholder="예) 덜 맵게, 아기 의자 필요해요"></textarea>
+    </label>
+  </section>
+
+  <p class="foot-note">
+    <span id="foot-info">아구마구 · 서울 강서구 화곡로68길 132, 1층 (등촌동) · 02-2658-0517</span><br>
+    <a href="qr.html">QR 허브로</a>
+  </p>
+</main>
+
+<!-- 하단 장바구니 바 -->
+<div id="cart-bar" class="cart-bar">
+  <div class="cart-inner">
+    <div class="cart-info">
+      <div id="cart-count" class="cart-count">메뉴를 선택해 주세요</div>
+      <div id="cart-total" class="cart-total">0원</div>
+    </div>
+    <button id="btn-submit" type="button" class="btn btn-primary cart-btn" disabled>예약 신청하기</button>
+  </div>
+</div>
+
+<!-- ============================== 주문 상태 화면 ============================== -->
+<main id="view-status" class="wrap status-wrap" hidden>
+  <div id="status-card" class="status-card">
+    <div class="status-top">
+      <span id="st-type-pill" class="pill pill-dine">🪑 매장 예약</span>
+      <span class="status-order-label">주문번호</span>
+    </div>
+    <div id="st-order-no" class="status-order-no">…</div>
+    <div id="st-badge" class="status-badge pending"><span class="pulse-dot"></span><span id="st-badge-text">불러오는 중</span></div>
+    <p id="st-sub" class="status-sub">주문 정보를 불러오고 있어요.</p>
+
+    <div id="st-proposal" class="proposal-box" hidden>
+      <p>사장님께서 <strong id="st-proposal-time">--:--</strong>으로 시간을 조정해 제안했어요.</p>
+      <div class="proposal-actions">
+        <button id="btn-accept" type="button" class="btn btn-green">수락</button>
+        <button id="btn-decline" type="button" class="btn btn-ghost">취소</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div id="st-summary" class="status-summary"></div>
+    <div id="st-live" class="status-live"><span class="live-dot"></span><span id="st-live-text">3.5초마다 자동으로 상태를 확인하고 있어요.</span></div>
+  </div>
+
+  <button id="btn-new-order" type="button" class="btn btn-outline btn-block">새 예약·포장 시작하기</button>
+  <a class="link-center" href="qr.html">← QR 허브로</a>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="menu.js"></script>
+<script src="chime.js"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  'use strict';
+  var API = window.AgumaguAPI;
+  var U = window.AGUMAGU_UTIL;
+  var MENU = window.AGUMAGU_MENU;
+  var ITEMS = window.AGUMAGU_ITEMS;
+
+  var settings = null;
+  var slotCounts = {};
+  var serverTime = '';      /* 'YYYY-MM-DD HH:mm' (KST) */
+  var today = '', tomorrow = '';
+  var mode = 'dine';
+  var cart = {};            /* id → { qty, option } */
+  var ui = { party: 2, date: '', time: '', pickupKey: '30', pickupSelect: '', pickupCustom: false };
+  var submitting = false;
+  var currentOrder = null;
+  var currentId = null;
+  var lastStatus = null;
+  var statusBusy = false;
+  var settingsBusy = false;
+  var settingsFail = 0;
+  var pollTimer = null;
+  var chimeDone = {};
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ------------------------------ 토스트 ------------------------------ */
+  var toastTimer = null;
+  function toast(msg, isErr) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.className = 'toast' + (isErr ? ' err' : '');
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 3000);
+  }
+
+  /* ------------------------------ 모드 ------------------------------ */
+  function setMode(m, opts) {
+    mode = (m === 'takeout') ? 'takeout' : 'dine';
+    document.querySelectorAll('.mode-tab').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.mode === mode);
+      b.setAttribute('aria-selected', b.dataset.mode === mode ? 'true' : 'false');
+    });
+    $('dine-fields').hidden = (mode !== 'dine');
+    $('takeout-fields').hidden = (mode !== 'takeout');
+    updateClosedBanner();
+    updateCartBar();
+    if (!opts || !opts.silent) {
+      try { history.replaceState(null, '', '?mode=' + mode + location.hash); } catch (e) {}
+    }
+  }
+
+  function updateClosedBanner() {
+    var el = $('closed-banner');
+    if (!settings) { el.hidden = true; return; }
+    if (mode === 'dine' && !settings.dineOpen) {
+      el.textContent = '지금은 매장 예약을 받지 않고 있어요. (사장님이 잠시 예약을 닫았어요)';
+      el.hidden = false;
+    } else if (mode === 'takeout' && !settings.takeoutOpen) {
+      el.textContent = '지금은 포장 주문을 받지 않고 있어요. (사장님이 잠시 주문을 닫았어요)';
+      el.hidden = false;
+    } else {
+      el.hidden = true;
+    }
+  }
+
+  /* ------------------------------ 메뉴 렌더 ------------------------------ */
+  function itemQty(id) { return cart[id] ? cart[id].qty : 0; }
+
+  function renderMenu() {
+    var root = $('menu-root');
+    var soldOut = (settings && settings.soldOut) ? settings.soldOut : [];
+    var html = '';
+    MENU.categories.forEach(function (cat) {
+      html += '<div class="menu-cat"><h2 class="menu-cat-title">' + cat.title + '</h2>';
+      cat.items.forEach(function (it) {
+        var qty = itemQty(it.id);
+        var sold = soldOut.indexOf(it.id) >= 0;
+        var optHtml = '';
+        if (!sold && qty > 0) {
+          if (it.spicy) {
+            var cur = cart[it.id].option || '보통';
+            optHtml = '<div class="mi-options">' + MENU.spicyOptions.map(function (o) {
+              return '<button type="button" class="opt-chip' + (o === cur ? ' selected' : '') + '" data-opt="' + o + '">' + o + '</button>';
+            }).join('') + '</div>';
+          } else if (it.choice) {
+            var cur2 = cart[it.id].option || it.choice[0];
+            optHtml = '<div class="mi-options">' + it.choice.map(function (o) {
+              return '<button type="button" class="opt-chip' + (o === cur2 ? ' selected' : '') + '" data-opt="' + o + '">' + o + '</button>';
+            }).join('') + '</div>';
+          }
+        }
+        html += '<article class="menu-item' + (qty > 0 ? ' active' : '') + (sold ? ' soldout' : '') + '" data-id="' + it.id + '">' +
+          '<div class="mi-top">' +
+            '<div class="mi-info">' +
+              '<h3 class="mi-name">' + it.name + (sold ? '<span class="soldout-tag">품절</span>' : '') + '</h3>' +
+              '<div class="mi-price">' + U.won(it.price) + '</div>' +
+              (it.sub ? '<div class="mi-sub">' + it.sub + '</div>' : '') +
+            '</div>' +
+            '<div class="mi-stepper">' +
+              '<button type="button" class="step-btn" data-act="minus"' + ((sold || qty <= 0) ? ' disabled' : '') + ' aria-label="빼기">−</button>' +
+              '<span class="mi-qty">' + qty + '</span>' +
+              '<button type="button" class="step-btn plus" data-act="plus"' + (sold ? ' disabled' : '') + ' aria-label="더하기">+</button>' +
+            '</div>' +
+          '</div>' + optHtml +
+        '</article>';
+      });
+      html += '</div>';
+    });
+    root.innerHTML = html;
+  }
+
+  /* ------------------------------ 카트 ------------------------------ */
+  function cartLines() {
+    var out = [];
+    Object.keys(cart).forEach(function (id) {
+      var it = ITEMS[id];
+      if (!it || cart[id].qty <= 0) return;
+      out.push({ id: id, name: it.name, price: it.price, qty: cart[id].qty, unit: it.price, option: cart[id].option || '', line: it.price * cart[id].qty });
+    });
+    return out;
+  }
+
+  function cartSummary() {
+    var lines = cartLines(), count = 0, total = 0;
+    lines.forEach(function (l) { count += l.qty; total += l.line; });
+    return { lines: lines, count: count, total: total };
+  }
+
+  function updateCartBar() {
+    var sum = cartSummary();
+    var countEl = $('cart-count'), totalEl = $('cart-total'), btn = $('btn-submit');
+    btn.textContent = (mode === 'dine') ? '예약 신청하기' : '포장 주문하기';
+    if (sum.count === 0) {
+      countEl.textContent = '메뉴를 선택해 주세요';
+      totalEl.textContent = '0원';
+    } else {
+      countEl.textContent = '총 ' + sum.count + '개 · ' + sum.lines.map(function (l) { return l.name + ' ' + l.qty; }).join(', ').slice(0, 40);
+      totalEl.textContent = U.won(sum.total);
+    }
+    var closed = !settings || (mode === 'dine' ? !settings.dineOpen : !settings.takeoutOpen);
+    btn.disabled = submitting || sum.count === 0 || closed;
+    btn.textContent = submitting ? '접수 중…' : ((mode === 'dine') ? '예약 신청하기' : '포장 주문하기');
+  }
+
+  function bumpItem(id, delta) {
+    var sold = settings && settings.soldOut ? settings.soldOut.indexOf(id) >= 0 : false;
+    if (sold) return;
+    var it = ITEMS[id];
+    if (!it) return;
+    var cur = cart[id] ? cart[id].qty : 0;
+    var next = Math.max(0, Math.min(20, cur + delta));
+    if (next === 0) {
+      delete cart[id];
+    } else {
+      var defOpt = it.spicy ? '보통' : (it.choice ? it.choice[0] : '');
+      cart[id] = { qty: next, option: (cart[id] && cart[id].option) || defOpt };
+    }
+    renderMenu();
+    updateCartBar();
+  }
+
+  /* ------------------------------ 인원·날짜·시간 ------------------------------ */
+  function renderParty() {
+    var html = '';
+    for (var n = 1; n <= 12; n++) {
+      html += '<button type="button" class="party-btn' + (ui.party === n ? ' selected' : '') + '" data-party="' + n + '">' + n + '명</button>';
+    }
+    $('party-grid').innerHTML = html;
+  }
+
+  function renderDates() {
+    var html = '';
+    if (today) {
+      html += '<button type="button" class="date-btn' + (ui.date === today ? ' selected' : '') + '" data-date="' + today + '"><b>오늘</b><small>' + U.dateShort(today) + '</small></button>';
+      html += '<button type="button" class="date-btn' + (ui.date === tomorrow ? ' selected' : '') + '" data-date="' + tomorrow + '"><b>내일</b><small>' + U.dateShort(tomorrow) + '</small></button>';
+    }
+    $('date-grid').innerHTML = html;
+  }
+
+  function curMinutes() {
+    if (!serverTime) return -1;
+    var m = serverTime.match(/(\d{2}):(\d{2})/);
+    return m ? Number(m[1]) * 60 + Number(m[2]) : -1;
+  }
+
+  function renderSlots() {
+    var grid = $('slot-grid');
+    if (!settings || !ui.date) { grid.innerHTML = '<p class="sec-hint" style="grid-column:1/-1">불러오는 중…</p>'; return; }
+    var max = settings.maxPerSlot || 3;
+    var nowMin = curMinutes();
+    var anyAvailableToday = false;
+    var html = MENU.slots.map(function (sl) {
+      var key = ui.date + '|' + sl;
+      var used = slotCounts[key] || 0;
+      var remain = max - used;
+      var hm = Number(sl.slice(0, 2)) * 60 + Number(sl.slice(3, 5));
+      var past = (ui.date === today) && nowMin >= 0 && hm <= nowMin;
+      var full = remain <= 0;
+      if (!past && !full) anyAvailableToday = true;
+      var selected = (ui.time === sl) && !past && !full;
+      var cls = 'slot' + (selected ? ' selected' : '') + (past ? ' past' : (full ? ' full' : ''));
+      var sub = past ? '지난 시간' : (full ? '마감' : '남은 팀 ' + remain);
+      return '<button type="button" class="' + cls + '" data-slot="' + sl + '"' + ((past || full) ? ' disabled' : '') + '>' +
+        '<span class="slot-t">' + sl + '</span><span class="slot-s">' + sub + '</span></button>';
+    }).join('');
+    grid.innerHTML = html;
+
+    /* 선택했던 시간이 마감·지난 시간이 되었으면 해제 */
+    if (ui.time) {
+      var t = Number(ui.time.slice(0, 2)) * 60 + Number(ui.time.slice(3, 5));
+      var usedSel = slotCounts[ui.date + '|' + ui.time] || 0;
+      if ((ui.date === today && nowMin >= 0 && t <= nowMin) || (max - usedSel <= 0)) ui.time = '';
+    }
+    /* 오늘 남은 시간이 없으면 내일로 자동 전환 */
+    if (ui.date === today && !anyAvailableToday && tomorrow) {
+      ui.date = tomorrow;
+      ui.time = '';
+      renderDates();
+      renderSlots();
+    }
+  }
+
+  /* ------------------------------ 픽업 시간 ------------------------------ */
+  function roundUp5(t) { return Math.ceil(t / 5) * 5; }
+  function hm(t) { return U.pad2(Math.floor(t / 60)) + ':' + U.pad2(t % 60); }
+
+  function pickupTarget(mins) {
+    var nowMin = curMinutes();
+    if (nowMin < 0) return { date: today, time: '' };
+    var t = roundUp5(nowMin + mins);
+    var date = today;
+    if (t >= 1440) { t -= 1440; date = tomorrow; }
+    return { date: date, time: hm(t) };
+  }
+
+  function currentPickup() {
+    if (ui.pickupKey === 'custom') {
+      var v = ui.pickupSelect || '';
+      var nowMin = curMinutes();
+      var t = v ? Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5)) : 0;
+      var date = (nowMin >= 0 && t <= nowMin) ? tomorrow : today;
+      return { date: date, time: v };
+    }
+    return pickupTarget(Number(ui.pickupKey));
+  }
+
+  function renderPickup() {
+    var opts = [
+      { key: '30', label: '30분 뒤', target: pickupTarget(30) },
+      { key: '45', label: '45분 뒤', target: pickupTarget(45) },
+      { key: '60', label: '1시간 뒤', target: pickupTarget(60) }
+    ];
+    var html = opts.map(function (o) {
+      return '<button type="button" class="pickup-btn' + (ui.pickupKey === o.key ? ' selected' : '') + '" data-pickup="' + o.key + '">' +
+        '<b>' + o.label + '</b><small>' + (o.target.time || '--:--') + (o.target.date === tomorrow ? ' (내일)' : '') + '</small></button>';
+    }).join('');
+    html += '<button type="button" class="pickup-btn' + (ui.pickupKey === 'custom' ? ' selected' : '') + '" data-pickup="custom">' +
+      '<b>직접 선택</b><small>' + (ui.pickupKey === 'custom' && ui.pickupSelect ? ui.pickupSelect : '시간 고르기') + '</small></button>';
+    $('pickup-grid').innerHTML = html;
+    $('pickup-custom').hidden = (ui.pickupKey !== 'custom');
+
+    /* 직접 선택 목록: 지금+20분부터 10분 간격 */
+    var sel = $('pickup-select');
+    var nowMin = curMinutes();
+    if (nowMin >= 0 && !sel.dataset.built) {
+      var start = Math.ceil((nowMin + 20) / 10) * 10;
+      var list = '';
+      for (var t = start; t <= 23 * 60 + 30; t += 10) list += '<option value="' + hm(t) + '">' + hm(t) + '</option>';
+      if (!list) {
+        for (var t2 = 11 * 60 + 30; t2 <= 22 * 60 + 30; t2 += 10) list += '<option value="' + hm(t2) + '">내일 ' + hm(t2) + '</option>';
+      }
+      sel.innerHTML = list;
+      sel.dataset.built = '1';
+      if (!ui.pickupSelect) ui.pickupSelect = sel.value;
+    }
+  }
+
+  /* ------------------------------ 설정 불러오기/폴링 ------------------------------ */
+  function applySettings(res) {
+    if (!res || !res.ok) throw new Error('bad');
+    settings = res.settings;
+    slotCounts = res.slotCounts || {};
+    serverTime = res.serverTime || '';
+    today = res.today || today;
+    tomorrow = res.tomorrow || tomorrow;
+    $('net-banner').hidden = true;
+    settingsFail = 0;
+    if (!ui.date) {
+      ui.date = today;
+      /* 오늘 남은 시간이 없으면 내일로 */
+      var max = settings.maxPerSlot || 3;
+      var nowMin = curMinutes();
+      var avail = MENU.slots.some(function (sl) {
+        var hmv = Number(sl.slice(0, 2)) * 60 + Number(sl.slice(3, 5));
+        if (hmv <= nowMin) return false;
+        return (slotCounts[today + '|' + sl] || 0) < max;
+      });
+      if (!avail && tomorrow) ui.date = tomorrow;
+    }
+    updateClosedBanner();
+    renderDates();
+    renderSlots();
+    renderPickup();
+    renderMenu();      /* 품절 반영 */
+    updateCartBar();
+  }
+
+  function refreshSettings() {
+    if (settingsBusy) return;
+    settingsBusy = true;
+    API.getSettings().then(function (res) {
+      settingsBusy = false;
+      applySettings(res);
+    }).catch(function () {
+      settingsBusy = false;
+      settingsFail++;
+      $('net-banner').hidden = false;
+    });
+  }
+
+  /* ------------------------------ 주문 접수 ------------------------------ */
+  var ERR_MSG = {
+    closed_dine: '지금은 매장 예약을 받지 않고 있어요.',
+    closed_takeout: '지금은 포장 주문을 받지 않고 있어요.',
+    slot_full: '선택하신 시간은 방금 마감됐어요. 다른 시간을 선택해 주세요.',
+    sold_out: '방금 품절된 메뉴가 있어요. 메뉴를 다시 확인해 주세요.',
+    past_time: '이미 지난 시간이에요. 다른 시간을 선택해 주세요.',
+    phone_required: '휴대폰 번호를 정확히 입력해 주세요. (예: 010-1234-5678)',
+    name_required: '이름을 입력해 주세요.',
+    bad_party: '인원을 1~12명 사이에서 선택해 주세요.',
+    timeout: '연결이 조금 느려요. 잠시 후 다시 시도해 주세요.',
+    busy: '지금 접수가 몰리고 있어요. 잠시 후 다시 시도해 주세요.'
+  };
+
+  function doSubmit() {
+    if (submitting) return;
+    var sum = cartSummary();
+    if (!sum.count) { toast('메뉴를 먼저 선택해 주세요'); return; }
+    if (!settings) { toast('서버에 연결 중이에요. 잠시만 기다려 주세요'); return; }
+
+    if (mode === 'dine') {
+      if (!ui.date) { toast('날짜를 선택해 주세요'); return; }
+      if (!ui.time) { toast('예약 시간을 선택해 주세요', true); var g = $('slot-grid'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    }
+
+    var name = $('in-name').value.trim();
+    var phone = $('in-phone').value.trim();
+    if (!name) { toast('이름을 입력해 주세요', true); $('in-name').focus(); return; }
+    if (!U.isValidPhone(phone)) { toast('휴대폰 번호를 정확히 입력해 주세요 (예: 010-1234-5678)', true); $('in-phone').focus(); return; }
+
+    var payload = {
+      id: API._genId(),
+      type: mode,
+      name: name,
+      phone: phone,
+      note: $('in-note').value.trim(),
+      items: sum.lines.map(function (l) { return { id: l.id, qty: l.qty, option: l.option || '' }; })
+    };
+    if (mode === 'dine') {
+      payload.date = ui.date;
+      payload.time = ui.time;
+      payload.party = ui.party;
+    } else {
+      var pk = currentPickup();
+      if (!pk.time) { toast('픽업 시간을 선택해 주세요', true); return; }
+      payload.date = pk.date;
+      payload.time = pk.time;
+    }
+
+    try { window.AgumaguChime.unlock(); } catch (e) {}
+    submitting = true;
+    updateCartBar();
+
+    API.createOrder(payload).then(function (res) {
+      submitting = false;
+      updateCartBar();
+      if (res && res.ok && res.order) {
+        showStatus(res.order);
+      } else {
+        var code = (res && res.error) || 'unknown';
+        toast(ERR_MSG[code] || '접수 중 문제가 생겼어요. 다시 시도해 주세요.', true);
+        refreshSettings();
+      }
+    }).catch(function () {
+      submitting = false;
+      updateCartBar();
+      toast(ERR_MSG.timeout, true);
+    });
+  }
+
+  /* ------------------------------ 주문 상태 화면 ------------------------------ */
+  function setView(statusMode) {
+    $('view-order').hidden = statusMode;
+    $('cart-bar').hidden = statusMode;
+    $('view-status').hidden = !statusMode;
+    document.body.classList.toggle('status-mode', statusMode);
+    if (statusMode) window.scrollTo(0, 0);
+  }
+
+  function saveLastOrder(id) {
+    try { localStorage.setItem('agumagu_last_order', JSON.stringify({ id: id, ts: Date.now() })); } catch (e) {}
+  }
+  function clearLastOrder() {
+    try { localStorage.removeItem('agumagu_last_order'); } catch (e) {}
+  }
+
+  function showStatus(order) {
+    currentOrder = order;
+    currentId = order.id;
+    lastStatus = null;
+    lastStatus = order.status;
+    if (location.hash !== '#order=' + order.id) {
+      try { history.replaceState(null, '', '?mode=' + order.type + '#order=' + order.id); } catch (e) {}
+    }
+    saveLastOrder(order.id);
+    setView(true);
+    renderStatus(order, false);
+    startStatusPoll();
+  }
+
+  function statusInfo(order) {
+    var isDine = order.type === 'dine';
+    switch (order.status) {
+      case 'pending':
+        return { cls: 'pending', badge: '⏳ 사장님 확인 중', pulse: true, sub: '사장님이 확인하면 3~5초 안에 이 화면이 자동으로 바뀝니다.' };
+      case 'confirmed':
+        return {
+          cls: 'confirmed',
+          badge: isDine ? '✅ 예약 완료!' : '✅ 포장 접수 · 조리 시작!',
+          pulse: false,
+          sub: isDine
+            ? (U.dateLabel(order.date) + ' ' + order.time + ', ' + order.party + '명으로 예약되었습니다. 매장에서 뵙겠습니다!')
+            : (order.time + '에 픽업할 수 있게 준비합니다. 시간에 맞춰 방문해 주세요!')
+        };
+      case 'proposed':
+        return { cls: 'proposed', badge: '⏰ 시간 조정 제안', pulse: false, sub: '사장님께서 다른 시간을 제안했어요. 수락하거나 취소해 주세요.' };
+      case 'rejected':
+        return { cls: 'rejected', badge: '✕ 예약 불가', pulse: false, sub: (order.rejectReason ? '사유: ' + order.rejectReason : '지금은 예약이 어려워요. 다른 시간으로 다시 신청해 주세요.') };
+      case 'completed':
+        return { cls: 'completed', badge: isDine ? '🎉 방문 완료' : '🛍️ 픽업 완료', pulse: false, sub: '아구마구를 찾아주셔서 감사합니다. 다음에 또 뵙겠습니다!' };
+      case 'canceled':
+        return { cls: 'canceled', badge: '취소됨', pulse: false, sub: (order.rejectReason || '주문이 취소되었습니다.') };
+      default:
+        return { cls: 'pending', badge: '⏳ 확인 중', pulse: true, sub: '' };
+    }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  function renderStatus(order, animate) {
+    var isDine = order.type === 'dine';
+    var info = statusInfo(order);
+    var card = $('status-card');
+    card.className = 'status-card status-' + info.cls;
+
+    $('st-type-pill').className = 'pill ' + (isDine ? 'pill-dine' : 'pill-takeout');
+    $('st-type-pill').textContent = isDine ? '🪑 매장 예약' : '🥡 포장 주문';
+    $('st-order-no').textContent = order.orderNo;
+
+    var badge = $('st-badge');
+    badge.className = 'status-badge ' + info.cls;
+    badge.innerHTML = (info.pulse ? '<span class="pulse-dot"></span>' : '') + '<span>' + esc(info.badge) + '</span>';
+    $('st-sub').textContent = info.sub;
+
+    /* 시간 조정 제안 */
+    var prop = $('st-proposal');
+    if (order.status === 'proposed' && order.proposedTime) {
+      prop.hidden = false;
+      $('st-proposal-time').textContent = order.proposedTime;
+      $('btn-accept').disabled = statusBusy;
+      $('btn-decline').disabled = statusBusy;
+    } else {
+      prop.hidden = true;
+    }
+
+    /* 요약 */
+    var lines = String(order.menuText || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    var sumHtml = '';
+    if (isDine) {
+      sumHtml += '<div class="sum-row"><span class="sum-k">날짜</span><span class="sum-v">' + esc(U.dateLabel(order.date)) + '</span></div>';
+      sumHtml += '<div class="sum-row"><span class="sum-k">시간</span><span class="sum-v">' + esc(order.time) + '</span></div>';
+      sumHtml += '<div class="sum-row"><span class="sum-k">인원</span><span class="sum-v">' + esc(order.party) + '명</span></div>';
+    } else {
+      sumHtml += '<div class="sum-row"><span class="sum-k">픽업 시간</span><span class="sum-v">' + esc(U.dateLabel(order.date)) + ' ' + esc(order.time) + '</span></div>';
+    }
+    sumHtml += '<div class="sum-row"><span class="sum-k">이름</span><span class="sum-v">' + esc(order.name) + '</span></div>';
+    if (order.note) sumHtml += '<div class="sum-row"><span class="sum-k">요청사항</span><span class="sum-v">' + esc(order.note) + '</span></div>';
+    sumHtml += '<div class="sum-row" style="display:block"><div class="sec-mini" style="margin-bottom:4px">메뉴</div><div class="sum-lines">' +
+      lines.map(function (l) { return '<div class="sum-line">' + esc(l) + '</div>'; }).join('') + '</div></div>';
+    sumHtml += '<div class="sum-total"><span class="sum-k">합계</span><span class="sum-v">' + esc(U.won(order.total)) + '</span></div>';
+    $('st-summary').innerHTML = sumHtml;
+
+    /* 확정 순간 축하 */
+    if (animate && lastStatus && lastStatus !== 'confirmed' && order.status === 'confirmed' && !chimeDone[order.id]) {
+      chimeDone[order.id] = true;
+      card.classList.add('celebrate');
+      setTimeout(function () { card.classList.remove('celebrate'); }, 650);
+      try { window.AgumaguChime.confirm(); } catch (e) {}
+    }
+    if (order.status === 'confirmed') chimeDone[order.id] = true;
+    lastStatus = order.status;
+    currentOrder = order;
+  }
+
+  function statusLive(ok, text) {
+    var el = $('st-live');
+    el.className = 'status-live' + (ok ? '' : ' err');
+    $('st-live-text').textContent = text;
+  }
+
+  function pollStatusOnce() {
+    if (!currentId) return;
+    API.getOrder(currentId).then(function (res) {
+      if (!res || !res.ok) {
+        if (res && res.error === 'not_found') {
+          statusLive(false, '주문을 찾을 수 없어요. 새로 시작해 주세요.');
+        } else {
+          statusLive(false, '연결을 다시 시도하고 있어요…');
+        }
+        return;
+      }
+      var order = res.order;
+      var prev = lastStatus;
+      renderStatus(order, prev !== order.status);
+      var t = new Date();
+      statusLive(true, U.pad2(t.getHours()) + ':' + U.pad2(t.getMinutes()) + ':' + U.pad2(t.getSeconds()) + ' 기준 · 3.5초마다 자동 확인');
+    }).catch(function () {
+      statusLive(false, '연결을 다시 시도하고 있어요…');
+    });
+  }
+
+  function startStatusPoll() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(function () {
+      if (!document.hidden && currentId) pollStatusOnce();
+    }, API.pollMs || 3500);
+  }
+
+  function customerRespond(kind) {
+    if (statusBusy || !currentId) return;
+    statusBusy = true;
+    if (currentOrder && currentOrder.status === 'proposed') {
+      $('btn-accept').disabled = true;
+      $('btn-decline').disabled = true;
+    }
+    var target = (kind === 'accept') ? 'confirmed' : 'canceled';
+    API.updateOrderStatus(currentId, target, {}, {}).then(function (res) {
+      statusBusy = false;
+      if (res && res.ok && res.order) {
+        renderStatus(res.order, res.order.status === 'confirmed');
+        if (res.order.status === 'confirmed') toast('시간 조정을 수락했어요. 예약이 완료되었습니다!');
+        else toast('요청을 취소했어요.');
+      } else {
+        toast('처리하지 못했어요. 잠시 후 다시 시도해 주세요.', true);
+        pollStatusOnce();
+      }
+    }).catch(function () {
+      statusBusy = false;
+      toast('연결이 느려요. 잠시 후 다시 시도해 주세요.', true);
+    });
+  }
+
+  function resetToMenu() {
+    currentId = null;
+    currentOrder = null;
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    clearLastOrder();
+    try { history.replaceState(null, '', '?mode=' + mode); } catch (e) {}
+    /* 카트·입력 초기화 */
+    cart = {};
+    $('in-name').value = '';
+    $('in-phone').value = '';
+    $('in-note').value = '';
+    ui.time = '';
+    renderMenu();
+    updateCartBar();
+    setView(false);
+    window.scrollTo(0, 0);
+    refreshSettings();
+  }
+
+  /* ------------------------------ 이벤트 바인딩 ------------------------------ */
+  document.querySelectorAll('.mode-tab').forEach(function (btn) {
+    btn.addEventListener('click', function () { setMode(btn.dataset.mode); });
+  });
+
+  $('party-grid').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-party]');
+    if (!b) return;
+    ui.party = Number(b.dataset.party);
+    renderParty();
+  });
+
+  $('date-grid').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-date]');
+    if (!b) return;
+    ui.date = b.dataset.date;
+    ui.time = '';
+    renderDates();
+    renderSlots();
+  });
+
+  $('slot-grid').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-slot]');
+    if (!b || b.disabled) return;
+    ui.time = b.dataset.slot;
+    renderSlots();
+  });
+
+  $('pickup-grid').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-pickup]');
+    if (!b) return;
+    ui.pickupKey = b.dataset.pickup;
+    renderPickup();
+  });
+
+  $('pickup-select').addEventListener('change', function () {
+    ui.pickupSelect = this.value;
+    renderPickup();
+  });
+
+  $('menu-root').addEventListener('click', function (ev) {
+    var item = ev.target.closest('.menu-item');
+    if (!item) return;
+    var id = item.dataset.id;
+    var actBtn = ev.target.closest('[data-act]');
+    if (actBtn) {
+      if (actBtn.disabled) return;
+      bumpItem(id, actBtn.dataset.act === 'plus' ? 1 : -1);
+      return;
+    }
+    var optBtn = ev.target.closest('[data-opt]');
+    if (optBtn) {
+      if (cart[id]) { cart[id].option = optBtn.dataset.opt; renderMenu(); }
+    }
+  });
+
+  /* 전화번호 자동 포맷 (010-1234-5678) */
+  $('in-phone').addEventListener('input', function () {
+    var pos = this.selectionStart;
+    var before = this.value;
+    var formatted = U.formatPhone(before);
+    this.value = formatted;
+    if (pos === before.length) {
+      try { this.setSelectionRange(formatted.length, formatted.length); } catch (e) {}
+    }
+  });
+
+  $('btn-submit').addEventListener('click', doSubmit);
+  $('btn-accept').addEventListener('click', function () { customerRespond('accept'); });
+  $('btn-decline').addEventListener('click', function () { customerRespond('decline'); });
+  $('btn-new-order').addEventListener('click', resetToMenu);
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      if (currentId) pollStatusOnce(); else refreshSettings();
+    }
+  });
+
+  /* ------------------------------ 시작 ------------------------------ */
+  function init() {
+    var CFG = window.AGUMAGU_CONFIG || {};
+    if (CFG.SHOP_NAME) $('shop-brand').childNodes[0].nodeValue = CFG.SHOP_NAME + ' ';
+    if (CFG.SHOP_EN) $('shop-en').textContent = CFG.SHOP_EN;
+    if (CFG.SHOP_SUBTITLE) $('shop-sub').textContent = CFG.SHOP_SUBTITLE;
+    $('shop-meta').textContent = [CFG.SHOP_ADDRESS, CFG.SHOP_PHONE, CFG.SHOP_HOURS].filter(Boolean).join(' · ');
+    if (MENU.sampleMenuNote) $('sample-menu-note').textContent = MENU.sampleMenuNote;
+    $('foot-info').textContent = [CFG.SHOP_NAME, CFG.SHOP_ADDRESS, CFG.SHOP_PHONE, CFG.SHOP_HOURS].filter(Boolean).join(' · ');
+    var params = new URLSearchParams(location.search);
+    var m = params.get('mode');
+    setMode(m === 'takeout' ? 'takeout' : 'dine', { silent: true });
+    ui.pickupSelect = '';
+    renderParty();
+
+    /* 해시 또는 최근 주문(localStorage) 복원 */
+    var hashId = '';
+    var hm = (location.hash || '').match(/^#order=([a-z0-9]{6,32})$/i);
+    if (hm) hashId = hm[1].toLowerCase();
+
+    function tryRestore(id, isFromHash) {
+      if (!id) { refreshSettings(); return; }
+      currentId = id;
+      setView(true);
+      $('st-badge').className = 'status-badge pending';
+      $('st-badge').innerHTML = '<span class="pulse-dot"></span><span>불러오는 중</span>';
+      $('st-order-no').textContent = '…';
+      $('st-sub').textContent = '주문 정보를 불러오고 있어요.';
+      API.getOrder(id).then(function (res) {
+        if (res && res.ok && res.order) {
+          showStatus(res.order);
+          pollStatusOnce();
+        } else {
+          clearLastOrder();
+          currentId = null;
+          setView(false);
+          refreshSettings();
+          if (isFromHash) toast('주문을 찾을 수 없어요. 새로 신청해 주세요.', true);
+        }
+      }).catch(function () {
+        clearLastOrder();
+        currentId = null;
+        setView(false);
+        refreshSettings();
+      });
+    }
+
+    if (hashId) {
+      tryRestore(hashId, true);
+    } else {
+      var saved = null;
+      try { saved = JSON.parse(localStorage.getItem('agumagu_last_order') || 'null'); } catch (e) {}
+      /* 새로고침·재방문 편의: 2시간 이내의 진행 중 주문만 이어서 보여줍니다 */
+      if (saved && saved.id && (Date.now() - (saved.ts || 0)) < 2 * 3600 * 1000) {
+        API.getOrder(saved.id).then(function (res) {
+          if (res && res.ok && res.order && ['pending', 'proposed', 'confirmed'].indexOf(res.order.status) >= 0) {
+            showStatus(res.order);
+            pollStatusOnce();
+          } else {
+            clearLastOrder();
+            refreshSettings();
+          }
+        }).catch(function () { refreshSettings(); });
+      } else {
+        refreshSettings();
+      }
+    }
+
+    /* 메뉴 화면에서만 설정(남은 팀·품절)을 주기적으로 새로 읽습니다 */
+    setInterval(function () {
+      if (!document.hidden && !currentId) refreshSettings();
+    }, API.pollMs || 3500);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

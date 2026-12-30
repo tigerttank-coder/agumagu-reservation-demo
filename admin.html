@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF4E6">
+<title>아구마구 주문·예약 보드 (사장님용 · 데모)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+  html, body { min-height: 100%; }
+  body.admin-page { background: var(--bg); }
+
+  /* ------------------------------ PIN 잠금 ------------------------------ */
+  .pin-gate { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at 50% 18%, #FFF6DC 0%, #FAF4E6 48%, #F1E4C8 100%); overflow-y: auto; }
+  .pin-card { width: min(460px, 94vw); background: var(--paper); border: 2px solid var(--line-strong); border-radius: 28px; padding: 28px 28px 24px; box-shadow: var(--shadow-md); text-align: center; }
+  .pin-sign { width: 100%; height: 150px; object-fit: cover; border-radius: 18px; border: 2px solid var(--line-strong); margin-bottom: 16px; display: block; }
+  .pin-card h1 { font-size: 27px; font-weight: 900; letter-spacing: -.02em; }
+  .pin-sub { font-size: 14.5px; font-weight: 600; color: var(--muted); margin-top: 5px; }
+  .pin-hint { margin: 16px 0 5px; font-size: 15px; font-weight: 700; color: var(--muted); }
+  .pin-hint strong { font-size: 25px; color: var(--accent); letter-spacing: .08em; vertical-align: -2px; margin-left: 4px; }
+  #pin-input { width: 100%; height: 66px; margin: 8px 0 12px; border: 2px solid var(--line-strong); border-radius: 16px; text-align: center; font-size: 32px; font-weight: 900; letter-spacing: .35em; padding-left: .35em; background: #fff; color: var(--ink); outline: none; }
+  #pin-input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(180, 35, 24, .13); }
+  .pin-err { color: var(--red); font-size: 14.5px; font-weight: 800; margin-top: 10px; }
+  .pin-foot { font-size: 12.5px; font-weight: 600; color: var(--muted-2); margin-top: 14px; line-height: 1.5; }
+
+  /* ------------------------------ 상단 바 ------------------------------ */
+  .admin-top { position: sticky; top: 0; z-index: 40; background: rgba(255, 253, 248, .96); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 2px solid var(--line-strong); padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 78px; }
+  .at-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .at-logo { width: 92px; height: 56px; object-fit: cover; border-radius: 12px; border: 2px solid var(--line-strong); flex: none; background: #F3E3C8; }
+  .at-title { font-size: 22px; font-weight: 900; letter-spacing: -.02em; line-height: 1.15; white-space: nowrap; }
+  .conn-badge { font-size: 13.5px; font-weight: 800; color: var(--green); margin-top: 3px; white-space: nowrap; }
+  .conn-badge.err { color: var(--red); }
+  .at-right { display: flex; gap: 8px; align-items: center; flex: none; }
+  .at-right .btn { height: 50px; font-size: 15.5px; padding: 0 14px; border-radius: 13px; }
+  .btn-alarm { height: 56px !important; font-size: 18.5px !important; padding: 0 20px !important; border-radius: 15px !important; }
+  .btn-alarm.on { background: linear-gradient(180deg, #1B9148, #157A3A); color: #fff; box-shadow: 0 4px 12px rgba(21, 128, 61, .28); animation: none; }
+  .btn-alarm.need { animation: needPulse 1.5s infinite; }
+  @keyframes needPulse { 0% { box-shadow: 0 0 0 0 rgba(180, 35, 24, .5); } 70% { box-shadow: 0 0 0 12px rgba(180, 35, 24, 0); } 100% { box-shadow: 0 0 0 0 rgba(180, 35, 24, 0); } }
+
+  /* ------------------------------ 필터 탭 ------------------------------ */
+  .filter-tabs { display: flex; gap: 8px; padding: 12px 20px 4px; max-width: 1400px; margin: 0 auto; flex-wrap: wrap; }
+  .ftab { height: 48px; padding: 0 17px; border-radius: 999px; border: 1.5px solid var(--line-strong); background: var(--paper); font-size: 16.5px; font-weight: 800; color: var(--muted); display: inline-flex; align-items: center; gap: 7px; }
+  .ftab.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .ftab-n { font-size: 13.5px; font-weight: 800; background: rgba(30, 27, 24, .08); border-radius: 999px; padding: 2px 8px; min-width: 25px; text-align: center; }
+  .ftab.active .ftab-n { background: rgba(255, 255, 255, .22); color: #fff; }
+
+  /* ------------------------------ 보드 ------------------------------ */
+  .board-wrap { max-width: 1400px; margin: 0 auto; padding: 8px 20px 40px; }
+  .orders-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .orders-grid { grid-template-columns: 1fr; } }
+
+  .order-card { background: var(--paper); border: 1.5px solid var(--line); border-radius: 22px; padding: 16px 18px 16px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 9px; }
+  .order-card.st-pending { border-color: var(--amber-line); background: linear-gradient(180deg, #FFFBF0 0%, var(--paper) 46%); box-shadow: 0 8px 22px rgba(217, 119, 6, .10); }
+  .order-card.st-proposed { border-color: var(--purple-line); }
+  .order-card.st-confirmed { border-color: var(--green-line); }
+  .order-card.st-done { opacity: .86; }
+
+  .oc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .oc-no { font-size: 40px; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
+  .oc-pills { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .oc-pills .pill { font-size: 14.5px; padding: 7px 12px; }
+  .oc-hero { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .oc-time { font-size: 48px; font-weight: 900; letter-spacing: -.035em; line-height: 1; }
+  .oc-party { font-size: 25px; font-weight: 900; padding: 5px 13px; border-radius: 12px; background: #F3EAD8; color: var(--ink-2); line-height: 1.15; }
+  .oc-date { font-size: 16px; font-weight: 700; color: var(--muted); }
+  .oc-total { margin-left: auto; font-size: 28px; font-weight: 900; color: var(--accent-ink); letter-spacing: -.02em; }
+  .oc-menu { display: flex; flex-direction: column; gap: 1px; font-size: 20px; font-weight: 700; color: var(--ink-2); line-height: 1.4; }
+  .oc-note { font-size: 16px; font-weight: 600; color: var(--muted); background: #F6F0E2; border-radius: 10px; padding: 7px 11px; }
+  .oc-proposed-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--purple-bg); border: 1px solid var(--purple-line); border-radius: 13px; padding: 9px 13px; font-size: 18px; font-weight: 800; color: var(--purple); }
+  .oc-reason { font-size: 15.5px; font-weight: 700; color: var(--red); background: var(--red-bg); border-radius: 10px; padding: 7px 11px; }
+  .oc-cust { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; color: var(--ink-2); border-top: 1px dashed var(--line-strong); padding-top: 9px; flex-wrap: wrap; }
+  .oc-cust a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+  .oc-elapsed { font-size: 13.5px; font-weight: 700; color: var(--muted-2); }
+  .oc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+  .oc-btn { min-height: 58px; font-size: 19px; border-radius: 14px; flex: 1 1 auto; padding: 10px 14px; }
+  .oc-btn.grow { flex: 1 1 100%; font-size: 21px; }
+
+  .empty-state { text-align: center; padding: 60px 20px; background: var(--paper); border: 2px dashed var(--line-strong); border-radius: 24px; margin-top: 10px; }
+  .empty-state h2 { font-size: 26px; font-weight: 900; margin-bottom: 8px; }
+  .empty-state p { font-size: 17px; font-weight: 600; color: var(--muted); }
+  .empty-state .btn { margin-top: 16px; }
+
+  /* ------------------------------ 새 주문 알림 카드 ------------------------------ */
+  .alert-backdrop { z-index: 90; background: rgba(30, 24, 16, .62); }
+  .alert-card { background: var(--paper); border: 3px solid #E8B65B; border-radius: 30px; width: min(900px, 95vw); max-height: calc(100vh - 28px); overflow-y: auto; padding: 22px 28px 20px; box-shadow: var(--shadow-lg); position: relative; }
+  .alert-ribbon { display: inline-flex; align-items: center; gap: 9px; background: var(--accent); color: #fff; font-size: 19px; font-weight: 900; padding: 8px 18px; border-radius: 999px; margin-bottom: 10px; letter-spacing: -.01em; }
+  .alert-dot { width: 10px; height: 10px; border-radius: 50%; background: #FFE7A3; animation: pulsing 1.1s infinite; }
+  @keyframes pulsing { 0% { opacity: 1; } 50% { opacity: .25; } 100% { opacity: 1; } }
+  .alert-queue { background: rgba(255, 255, 255, .28); padding: 1px 9px; border-radius: 999px; font-size: 14px; }
+  .alert-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .alert-no { font-size: 88px; font-weight: 900; letter-spacing: -.05em; line-height: 1; }
+  .alert-pills { display: flex; gap: 8px; flex-direction: column; align-items: flex-end; }
+  .alert-pills .pill { font-size: 17px; padding: 8px 15px; }
+  .alert-hero { display: grid; grid-template-columns: 1.25fr 1fr 1.25fr; gap: 10px; margin-top: 14px; }
+  .alert-big { background: #F6EFDF; border: 1px solid var(--line); border-radius: 16px; padding: 11px 16px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .al-k { font-size: 13px; font-weight: 800; color: var(--muted); }
+  .al-v { font-size: 40px; font-weight: 900; letter-spacing: -.03em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .alert-menu { margin-top: 13px; font-size: 23px; font-weight: 800; line-height: 1.45; display: flex; flex-direction: column; gap: 1px; color: var(--ink-2); }
+  .alert-meta { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 20px; font-weight: 800; color: var(--ink-2); margin-top: 12px; border-top: 1px dashed var(--line-strong); padding-top: 11px; }
+  .alert-note { font-size: 17.5px; font-weight: 600; color: var(--muted); background: #F6F0E2; padding: 8px 12px; border-radius: 10px; margin-top: 8px; }
+  .alert-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+  .alert-actions .btn { min-height: 64px; font-size: 22px; }
+  #al-accept { width: 100%; height: 84px; font-size: 29px; border-radius: 20px; }
+  .alert-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .alert-actions-row .btn { min-height: 68px; font-size: 22px; }
+  .alert-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; }
+  .alert-foot .btn { font-size: 15px; }
+
+  /* ------------------------------ 모달 공통 크기 ------------------------------ */
+  .modal-card.wide { max-width: 760px; }
+  .modal-card.medium { max-width: 620px; }
+
+  /* 시간 조정 */
+  .tm-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tm-quick button { height: 62px; border-radius: 14px; border: 1.5px solid var(--amber-line); background: #FFF9EC; font-size: 17px; font-weight: 800; color: var(--amber-ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  .tm-quick button b { font-size: 19px; }
+  .tm-quick button.selected { background: var(--amber); border-color: var(--amber); color: #fff; }
+  .tm-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px; max-height: 240px; overflow-y: auto; padding-right: 2px; }
+  .tm-slot { height: 48px; border-radius: 11px; border: 1.5px solid var(--line-strong); background: #fff; font-size: 16.5px; font-weight: 800; color: var(--ink-2); }
+  .tm-slot.selected { background: var(--amber); border-color: var(--amber); color: #fff; }
+  .tm-preview { margin-top: 14px; background: #F6EFDF; border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; font-size: 19px; font-weight: 800; color: var(--ink-2); text-align: center; }
+  .tm-preview b { font-size: 26px; color: var(--amber-ink); letter-spacing: -.02em; }
+
+  /* 설정 */
+  .set-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .set-label { font-size: 18px; font-weight: 800; }
+  .set-note { font-size: 12.5px; font-weight: 600; color: var(--muted-2); margin-top: 2px; }
+  .switch { width: 60px; height: 34px; appearance: none; -webkit-appearance: none; background: #D8C9A9; border-radius: 999px; position: relative; cursor: pointer; transition: background .15s ease; flex: none; margin: 0; }
+  .switch::after { content: ''; position: absolute; top: 4px; left: 4px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); transition: left .15s ease; }
+  .switch:checked { background: var(--green); }
+  .switch:checked::after { left: 30px; }
+  .stepper-big { display: flex; align-items: center; gap: 4px; background: #F3EAD8; border-radius: 14px; padding: 4px; }
+  .stepper-big button { width: 48px; height: 48px; border-radius: 11px; border: none; background: #fff; font-size: 25px; font-weight: 800; box-shadow: var(--shadow-sm); }
+  .stepper-big span { min-width: 52px; text-align: center; font-size: 24px; font-weight: 900; }
+  .so-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .so-item { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1.5px solid var(--line-strong); border-radius: 12px; font-size: 15.5px; font-weight: 700; cursor: pointer; background: #fff; }
+  .so-item input { width: 20px; height: 20px; accent-color: var(--red); flex: none; }
+  .so-item small { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--muted-2); white-space: nowrap; }
+  .so-item.checked { background: var(--red-bg); border-color: var(--red-line); color: var(--red); }
+  .danger-zone { margin-top: 18px; padding-top: 14px; border-top: 2px dashed var(--line-strong); }
+
+  /* 문자 모달 */
+  .sms-to { font-size: 18px; font-weight: 800; color: var(--ink-2); margin-top: 2px; }
+  .sms-to b { color: var(--ink); }
+  .sms-status { margin-top: 4px; font-size: 15px; font-weight: 800; color: var(--amber-ink); }
+  .sms-status.done { color: var(--green); }
+  .sms-status.warn { color: var(--red); }
+  .sms-msg { background: #F6EFDF; border: 1.5px solid var(--line-strong); border-radius: 14px; padding: 14px 16px; font-size: 18.5px; font-weight: 700; line-height: 1.55; white-space: pre-wrap; word-break: keep-all; margin: 12px 0; color: var(--ink); }
+  .sms-reason-title { font-size: 14px; font-weight: 800; color: var(--muted); margin-top: 2px; }
+  .reason-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 7px; }
+  .reason-chip { padding: 9px 15px; border-radius: 999px; border: 1.5px solid var(--line-strong); background: #fff; font-size: 16px; font-weight: 800; color: var(--ink-2); }
+  .reason-chip.selected { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+  .reason-custom-row { display: flex; gap: 8px; margin-top: 8px; }
+  .reason-custom-row input { flex: 1; }
+  .sms-link { height: 72px; font-size: 24px; border-radius: 18px; margin-top: 2px; }
+  .sms-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 10px; }
+  .sms-note { font-size: 12.5px; font-weight: 600; color: var(--muted-2); line-height: 1.5; margin-top: 12px; }
+
+  /* QR 모달 */
+  .qr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .qr-box { background: #fff; border: 1.5px solid var(--line); border-radius: 18px; padding: 14px; text-align: center; }
+  .qr-box img { width: 100%; max-width: 220px; aspect-ratio: 1/1; object-fit: contain; display: block; margin: 0 auto 8px; border-radius: 8px; }
+  .qr-box .pill { margin-bottom: 6px; }
+  .qr-box a { display: block; font-size: 12.5px; font-weight: 700; word-break: break-all; margin-top: 4px; }
+
+  /* 토스트 위치 조정 */
+  .toast { bottom: 34px; }
+  body.admin-page .toast { bottom: 34px; }
+
+  @media (max-width: 720px) {
+    .admin-top { flex-wrap: wrap; }
+    .alert-hero { grid-template-columns: 1fr; }
+    .alert-actions-row { grid-template-columns: 1fr; }
+    .tm-quick { grid-template-columns: repeat(2, 1fr); }
+    .so-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body class="admin-page">
+
+<!-- ============================== PIN 잠금 ============================== -->
+<div id="pin-gate" class="pin-gate">
+  <div class="pin-card">
+    <img class="pin-sign" src="assets/agumagu-sign.jpg" alt="AGUMAGU 아구마구 간판">
+    <h1>아구마구 주문·예약 보드</h1>
+    <p class="pin-sub" id="pin-sub">요리비아구찜 → AGUMAGU · 1월 15일(금) 리뉴얼 오픈</p>
+    <div class="pin-hint">데모 기본 PIN <strong>0000</strong></div>
+    <input id="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" aria-label="PIN 4자리">
+    <button id="pin-go" type="button" class="btn btn-primary btn-block btn-xl">입장하기</button>
+    <p id="pin-err" class="pin-err" hidden></p>
+    <p class="pin-foot">[데모 · 실제 주문 아님] · 3.5초마다 새 주문을 확인합니다</p>
+  </div>
+</div>
+
+<!-- ============================== 사장님 보드 ============================== -->
+<div id="app" hidden>
+
+  <header class="admin-top">
+    <div class="at-left">
+      <img class="at-logo" src="assets/agumagu-sign.jpg" alt="아구마구">
+      <div>
+        <h1 class="at-title">아구마구 주문·예약 보드 <span class="demo-badge small">데모</span></h1>
+        <div id="conn-badge" class="conn-badge">● 연결됨 · 3.5초 확인</div>
+      </div>
+    </div>
+    <div class="at-right">
+      <button id="btn-alarm" type="button" class="btn btn-primary btn-alarm">🔔 영업 시작 · 알람 켜기</button>
+      <button id="btn-qr" type="button" class="btn btn-ghost">📱 QR 코드</button>
+      <button id="btn-settings" type="button" class="btn btn-ghost">⚙️ 설정</button>
+      <button id="btn-csv" type="button" class="btn btn-ghost">⬇️ CSV</button>
+    </div>
+  </header>
+
+  <nav class="filter-tabs" id="filter-tabs" aria-label="주문 필터">
+    <button type="button" class="ftab active" data-filter="all">전체 <span class="ftab-n" id="n-all">0</span></button>
+    <button type="button" class="ftab" data-filter="pending">대기 중 <span class="ftab-n" id="n-pending">0</span></button>
+    <button type="button" class="ftab" data-filter="dine">🪑 매장 예약 <span class="ftab-n" id="n-dine">0</span></button>
+    <button type="button" class="ftab" data-filter="takeout">🥡 포장 주문 <span class="ftab-n" id="n-takeout">0</span></button>
+    <button type="button" class="ftab" data-filter="done">완료·취소 <span class="ftab-n" id="n-done">0</span></button>
+  </nav>
+
+  <main class="board-wrap">
+    <div id="orders-grid" class="orders-grid"></div>
+    <div id="empty-state" class="empty-state" hidden>
+      <h2>아직 들어온 주문이 없어요</h2>
+      <p>폰으로 QR을 찍어 매장 예약·포장 주문을 신청해 보세요. 3~5초 안에 여기에 딩동 하고 나타납니다.</p>
+      <button id="empty-qr-btn" type="button" class="btn btn-primary btn-lg">📱 QR 코드 보기</button>
+    </div>
+  </main>
+
+  <!-- ===== 새 주문 알림 팝업 ===== -->
+  <div id="alert-modal" class="modal-backdrop alert-backdrop" hidden>
+    <div class="alert-card" role="dialog" aria-modal="true" aria-label="새 주문 알림">
+      <div class="alert-ribbon"><span class="alert-dot"></span> 새 주문이 들어왔어요! <span id="alert-queue" class="alert-queue" hidden>+0</span></div>
+      <div class="alert-head">
+        <div class="alert-no" id="al-no">A-01</div>
+        <div class="alert-pills">
+          <span class="pill pill-dine" id="al-type">🪑 매장 예약</span>
+          <span class="pill pill-amber">⏳ 확인 대기</span>
+        </div>
+      </div>
+      <div class="alert-hero">
+        <div class="alert-big"><span class="al-k">희망 시간</span><span class="al-v" id="al-time">18:30</span></div>
+        <div class="alert-big"><span class="al-k" id="al-party-label">인원</span><span class="al-v" id="al-party">4명</span></div>
+        <div class="alert-big"><span class="al-k">합계</span><span class="al-v" id="al-total">36,000원</span></div>
+      </div>
+      <div class="alert-menu" id="al-menu"></div>
+      <div class="alert-meta">
+        <span id="al-customer">홍길동 · 010-0000-0000</span>
+        <span id="al-date">12월 30일 (수)</span>
+      </div>
+      <div class="alert-note" id="al-note" hidden></div>
+      <div class="alert-actions">
+        <button id="al-accept" type="button" class="btn btn-green">✅ 수락 · 완료 문자</button>
+        <div class="alert-actions-row">
+          <button id="al-adjust" type="button" class="btn btn-amber-outline">⏰ 시간 조정</button>
+          <button id="al-reject" type="button" class="btn btn-red-outline">✕ 불가 · 안내 문자</button>
+        </div>
+      </div>
+      <div class="alert-foot">
+        <button id="al-mute" type="button" class="btn btn-ghost btn-sm">🔕 소리 끄기</button>
+        <button id="al-later" type="button" class="btn btn-ghost btn-sm">잠깐 닫기 (목록에서 확인)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 시간 조정 모달 ===== -->
+  <div id="time-modal" class="modal-backdrop" hidden>
+    <div class="modal-card medium">
+      <div class="modal-head">
+        <h2 class="modal-title">⏰ 시간 조정 제안</h2>
+        <button id="tm-close" type="button" class="btn btn-ghost btn-sm">✕ 닫기</button>
+      </div>
+      <p id="tm-order-no" style="font-size:16px;font-weight:800;color:var(--muted)"></p>
+      <p class="sms-reason-title" style="margin-top:14px">빠른 선택</p>
+      <div id="tm-quick" class="tm-quick"></div>
+      <p class="sms-reason-title" style="margin-top:14px">시간 직접 선택 (30분 단위)</p>
+      <div id="tm-grid" class="tm-grid"></div>
+      <div class="tm-preview" id="tm-preview"></div>
+      <div class="modal-foot">
+        <button id="tm-send" type="button" class="btn btn-amber btn-lg">⏰ 제안 보내기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 문자(SMS) 모달 ===== -->
+  <div id="sms-modal" class="modal-backdrop" hidden>
+    <div class="modal-card medium" style="border:2px solid var(--line-strong)">
+      <div class="modal-head" style="margin-bottom:6px">
+        <h2 class="modal-title" id="sms-title">✅ 수락 · 완료 문자</h2>
+      </div>
+      <p class="sms-status" id="sms-status">처리 중…</p>
+      <p class="sms-to">받는 사람 <b id="sms-to-name">홍길동</b> · <span id="sms-to-phone">010-0000-0000</span></p>
+      <div id="sms-reason-wrap" hidden>
+        <p class="sms-reason-title" style="margin-top:12px">사유 선택 (선택 안 해도 바로 보낼 수 있어요)</p>
+        <div id="sms-reason-chips" class="reason-chips"></div>
+        <div id="sms-reason-custom-wrap" class="reason-custom-row" hidden>
+          <input id="sms-reason-custom" class="input" type="text" maxlength="30" placeholder="사유를 직접 입력 (예: 단체 예약 마감)">
+          <button id="sms-reason-apply" type="button" class="btn btn-ghost btn-lg">적용</button>
+        </div>
+      </div>
+      <div class="sms-msg" id="sms-msg"></div>
+      <a id="sms-link" class="btn btn-green btn-xl btn-block sms-link" href="#">📱 문자 앱 바로 열기</a>
+      <div class="sms-row">
+        <button id="sms-copy" type="button" class="btn btn-ghost btn-lg">📋 문구 복사</button>
+        <a id="sms-call" class="btn btn-ghost btn-lg" href="#">📞 전화 걸기</a>
+      </div>
+      <p class="sms-note">무료 웹 버전은 버튼 클릭 시 문자 앱이 수신번호·문구를 채워 열어 줘요(전송 1번 터치). 완전 자동 발송은 추후 SMS/알림톡 API 연동 시 가능합니다.</p>
+      <div class="modal-foot">
+        <button id="sms-close" type="button" class="btn btn-ghost btn-lg">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 설정 모달 ===== -->
+  <div id="settings-modal" class="modal-backdrop" hidden>
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h2 class="modal-title">⚙️ 매장 설정</h2>
+        <button id="set-close" type="button" class="btn btn-ghost btn-sm">✕ 닫기</button>
+      </div>
+      <div class="set-row">
+        <div><div class="set-label">🪑 매장 예약 받기</div><div class="set-note">끄면 손님 화면에서 매장 예약 신청이 막힙니다</div></div>
+        <input id="set-dine" type="checkbox" class="switch">
+      </div>
+      <div class="set-row">
+        <div><div class="set-label">🥡 포장 주문 받기</div><div class="set-note">끄면 손님 화면에서 포장 주문이 막힙니다</div></div>
+        <input id="set-takeout" type="checkbox" class="switch">
+      </div>
+      <div class="set-row">
+        <div><div class="set-label">⏰ 시간대별 최대 팀 수</div><div class="set-note">같은 30분 시간대에 받는 매장 예약 팀 수 (기본 3)</div></div>
+        <div class="stepper-big">
+          <button id="max-minus" type="button" aria-label="줄이기">−</button>
+          <span id="max-val">3</span>
+          <button id="max-plus" type="button" aria-label="늘리기">+</button>
+        </div>
+      </div>
+      <p class="sms-reason-title" style="margin-top:14px">품절 메뉴 (체크하면 손님 화면에서 주문이 막힙니다)</p>
+      <div id="soldout-grid" class="so-grid"></div>
+      <div class="danger-zone">
+        <button id="btn-reset" type="button" class="btn btn-red-outline btn-lg">🧹 데모 주문 초기화</button>
+      </div>
+      <div class="modal-foot">
+        <button id="set-save" type="button" class="btn btn-primary btn-lg">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== QR 모달 ===== -->
+  <div id="qr-modal" class="modal-backdrop" hidden>
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <h2 class="modal-title">📱 손님용 QR 코드</h2>
+        <button id="qr-close" type="button" class="btn btn-ghost btn-sm">✕ 닫기</button>
+      </div>
+      <div class="qr-grid">
+        <div class="qr-box">
+          <span class="pill pill-dine">🪑 매장 예약 QR</span>
+          <img id="qr-dine-img" src="assets/qr-dine.png" alt="매장 예약 QR">
+          <a id="qr-dine-url" href="index.html?mode=dine" target="_blank" rel="noopener"></a>
+        </div>
+        <div class="qr-box">
+          <span class="pill pill-takeout">🥡 포장 주문 QR</span>
+          <img id="qr-takeout-img" src="assets/qr-takeout.png" alt="포장 주문 QR">
+          <a id="qr-takeout-url" href="index.html?mode=takeout" target="_blank" rel="noopener"></a>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <a class="btn btn-outline btn-lg" href="qr.html" target="_blank" rel="noopener">QR 허브 페이지 열기 ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 확인 모달 ===== -->
+  <div id="confirm-modal" class="modal-backdrop" hidden>
+    <div class="modal-card medium" style="max-width:480px">
+      <h2 class="modal-title" id="confirm-title">확인</h2>
+      <p id="confirm-text" style="font-size:17px;font-weight:600;color:var(--muted);margin-top:10px;line-height:1.55"></p>
+      <div class="modal-foot">
+        <button id="confirm-cancel" type="button" class="btn btn-ghost btn-lg">취소</button>
+        <button id="confirm-ok" type="button" class="btn btn-red btn-lg">확인</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="menu.js"></script>
+<script src="chime.js"></script>
+<script src="sms.js"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  'use strict';
+  var CFG = window.AGUMAGU_CONFIG || {};
+  var API = window.AgumaguAPI;
+  var U = window.AGUMAGU_UTIL;
+  var Sms = window.AgumaguSms;
+  var MENU = window.AGUMAGU_MENU;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var state = {
+    pin: '',
+    orders: [],
+    settings: null,
+    filter: 'all',
+    alarmOn: false,
+    chimeMuted: false,
+    connOk: false,
+    pollBusy: false,
+    bootstrapped: false,
+    knownIds: {},
+    alertQueue: [],
+    modalId: '',
+    chimeTimer: null,
+    timeTargetId: '',
+    timeChoice: '',
+    sms: null,
+    maxVal: 3,
+    pollTimer: null,
+    wakeLock: null
+  };
+
+  /* ------------------------------ 공통 유틸 ------------------------------ */
+  var toastTimer = null;
+  function toast(msg, isErr) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.className = 'toast' + (isErr ? ' err' : '');
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 3000);
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function findOrder(id) {
+    for (var i = 0; i < state.orders.length; i++) if (state.orders[i].id === id) return state.orders[i];
+    return null;
+  }
+  function elapsedLabel(s) {
+    var d = U.parseKst(s);
+    if (!d) return '';
+    var sec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+    if (sec < 60) return '방금 전';
+    if (sec < 3600) return Math.floor(sec / 60) + '분 전';
+    if (sec < 86400) return Math.floor(sec / 3600) + '시간 전';
+    return Math.floor(sec / 86400) + '일 전';
+  }
+  function statusMeta(o) {
+    if (o.status === 'pending') return { label: '⏳ 확인 대기', pill: 'pill-amber', card: 'st-pending' };
+    if (o.status === 'proposed') return { label: '⏰ 조정 제안', pill: 'pill-purple', card: 'st-proposed' };
+    if (o.status === 'confirmed') return { label: '✅ 확정', pill: 'pill-green', card: 'st-confirmed' };
+    if (o.status === 'completed') return { label: o.type === 'dine' ? '🎉 방문 완료' : '🛍️ 픽업 완료', pill: 'pill-gray', card: 'st-done' };
+    if (o.status === 'rejected') return { label: '✕ 불가', pill: 'pill-red', card: 'st-done' };
+    if (o.status === 'canceled') return { label: '취소됨', pill: 'pill-gray', card: 'st-done' };
+    return { label: o.status, pill: 'pill-gray', card: 'st-done' };
+  }
+  function statusKo(s) {
+    return ({ pending: '대기', proposed: '조정제안', confirmed: '확정', completed: '완료', rejected: '불가', canceled: '취소' })[s] || s;
+  }
+
+  /* ------------------------------ PIN 입장 ------------------------------ */
+  function showPinErr(msg) {
+    var el = $('pin-err');
+    el.textContent = msg;
+    el.hidden = false;
+  }
+
+  function tryEnter() {
+    var pin = $('pin-input').value.replace(/\D/g, '').slice(0, 4);
+    if (pin.length !== 4) { showPinErr('PIN 4자리를 입력해 주세요. (데모 기본 PIN: 0000)'); return; }
+    $('pin-go').disabled = true;
+    $('pin-go').textContent = '확인 중…';
+    $('pin-err').hidden = true;
+    API.listOrders(pin).then(function (res) {
+      $('pin-go').disabled = false;
+      $('pin-go').textContent = '입장하기';
+      if (res && res.ok) {
+        state.pin = pin;
+        try { sessionStorage.setItem('agumagu_admin_pin', pin); } catch (e) {}
+        enterApp(res);
+      } else if (res && res.error === 'bad_pin') {
+        showPinErr('PIN이 맞지 않아요. (데모 기본 PIN: 0000)');
+      } else {
+        showPinErr('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      }
+    }).catch(function () {
+      $('pin-go').disabled = false;
+      $('pin-go').textContent = '입장하기';
+      showPinErr('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    });
+  }
+
+  function enterApp(res) {
+    $('pin-gate').hidden = true;
+    $('app').hidden = false;
+    try { state.alarmOn = sessionStorage.getItem('agumagu_alarm_on') === '1'; } catch (e) {}
+    updateAlarmButton();
+    applyList(res, true);
+    startPoll();
+  }
+
+  /* ------------------------------ 서버 폴링 ------------------------------ */
+  function setConn(ok) {
+    state.connOk = ok;
+    var el = $('conn-badge');
+    var sec = Math.round((API.pollMs || 3500) / 1000);
+    el.className = 'conn-badge' + (ok ? '' : ' err');
+    el.textContent = ok ? ('● 연결됨 · ' + sec + '초 확인') : '● 연결 끊김 · 다시 시도 중';
+  }
+
+  function startPoll() {
+    if (state.pollTimer) clearInterval(state.pollTimer);
+    state.pollTimer = setInterval(function () {
+      if (!document.hidden) pollOnce();
+    }, API.pollMs || 3500);
+  }
+
+  function pollOnce() {
+    if (state.pollBusy || !state.pin) return;
+    state.pollBusy = true;
+    API.listOrders(state.pin).then(function (res) {
+      state.pollBusy = false;
+      if (res && res.ok) {
+        applyList(res, false);
+      } else if (res && res.error === 'bad_pin') {
+        setConn(false);
+      } else {
+        setConn(false);
+      }
+    }).catch(function () {
+      state.pollBusy = false;
+      setConn(false);
+    });
+  }
+
+  function applyList(res, isBootstrap) {
+    setConn(true);
+    state.orders = res.orders || [];
+    state.settings = res.settings || state.settings;
+
+    if (isBootstrap || !state.bootstrapped) {
+      state.bootstrapped = true;
+      state.knownIds = {};
+      state.orders.forEach(function (o) { state.knownIds[o.id] = true; });
+    } else {
+      var added = [];
+      state.orders.forEach(function (o) {
+        if (!state.knownIds[o.id]) {
+          state.knownIds[o.id] = true;
+          if (o.status === 'pending') added.push(o);
+        }
+      });
+      added.sort(function (a, b) { return a.createdAt < b.createdAt ? -1 : 1; });
+      added.forEach(function (o) {
+        if (state.alertQueue.indexOf(o.id) < 0) state.alertQueue.push(o.id);
+      });
+    }
+    pruneAlertQueue();
+    maybeOpenAlert();
+    ensureChime();
+    renderAll();
+  }
+
+  /* ------------------------------ 알림 팝업·차임벨 ------------------------------ */
+  function pruneAlertQueue() {
+    state.alertQueue = state.alertQueue.filter(function (id) {
+      var o = findOrder(id);
+      return o && o.status === 'pending';
+    });
+  }
+
+  function maybeOpenAlert() {
+    pruneAlertQueue();
+    if (state.alertQueue.length === 0) {
+      if (state.modalId) { state.modalId = ''; $('alert-modal').hidden = true; }
+      stopChimeTimer();
+      return;
+    }
+    if (!$('alert-modal').hidden && state.modalId) {
+      renderAlert(findOrder(state.modalId));
+      return;
+    }
+    if (!$('sms-modal').hidden || !$('time-modal').hidden) return; /* 다른 작업 중이면 나중에 */
+    var o = findOrder(state.alertQueue[0]);
+    if (!o) return;
+    state.modalId = o.id;
+    renderAlert(o);
+    $('alert-modal').hidden = false;
+    ensureChime();
+  }
+
+  function renderAlert(o) {
+    if (!o) return;
+    var isDine = o.type === 'dine';
+    $('al-no').textContent = o.orderNo;
+    $('al-type').className = 'pill ' + (isDine ? 'pill-dine' : 'pill-takeout');
+    $('al-type').textContent = isDine ? '🪑 매장 예약' : '🥡 포장 주문';
+    $('al-time').textContent = o.time;
+    $('al-party-label').textContent = isDine ? '인원' : '픽업';
+    $('al-party').textContent = isDine ? (o.party + '명') : '포장';
+    $('al-total').textContent = U.won(o.total);
+    var lines = String(o.menuText || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    $('al-menu').innerHTML = lines.map(function (l) { return '<div>· ' + esc(l) + '</div>'; }).join('');
+    $('al-customer').textContent = o.name + ' · ' + o.phone;
+    $('al-date').textContent = U.dateLabel(o.date);
+    if (o.note) { $('al-note').textContent = '요청사항: ' + o.note; $('al-note').hidden = false; }
+    else { $('al-note').hidden = true; }
+    var q = state.alertQueue.length - 1;
+    if (q > 0) { $('alert-queue').textContent = '+' + q; $('alert-queue').hidden = false; }
+    else { $('alert-queue').hidden = true; }
+    $('al-mute').textContent = state.chimeMuted ? '🔔 소리 켜기' : '🔕 소리 끄기';
+  }
+
+  function dismissAlertFor(id) {
+    state.alertQueue = state.alertQueue.filter(function (x) { return x !== id; });
+    if (state.modalId === id) {
+      state.modalId = '';
+      $('alert-modal').hidden = true;
+    }
+    if (state.alertQueue.length === 0) stopChimeTimer();
+  }
+
+  function playChime() {
+    try { window.AgumaguChime.dingdong(); } catch (e) {}
+  }
+  function ensureChime() {
+    if (state.alertQueue.length === 0 || !state.alarmOn || state.chimeMuted) { stopChimeTimer(); return; }
+    if (state.chimeTimer) return;
+    playChime();
+    state.chimeTimer = setInterval(function () {
+      if (state.alertQueue.length === 0 || !state.alarmOn || state.chimeMuted) { stopChimeTimer(); return; }
+      playChime();
+    }, 10000);
+  }
+  function stopChimeTimer() {
+    if (state.chimeTimer) { clearInterval(state.chimeTimer); state.chimeTimer = null; }
+  }
+
+  function updateAlarmButton() {
+    var b = $('btn-alarm');
+    if (state.alarmOn) {
+      b.textContent = '🔔 알람 켜짐 · 영업 중';
+      b.className = 'btn btn-alarm on';
+    } else {
+      b.textContent = '🔔 영업 시작 · 알람 켜기';
+      b.className = 'btn btn-primary btn-alarm';
+    }
+  }
+
+  function toggleAlarm() {
+    if (!state.alarmOn) {
+      state.alarmOn = true;
+      state.chimeMuted = false;
+      try { window.AgumaguChime.unlock(); window.AgumaguChime.dingdong(); } catch (e) {}
+      requestWakeLock();
+      try { sessionStorage.setItem('agumagu_alarm_on', '1'); } catch (e) {}
+      updateAlarmButton();
+      toast('영업 시작! 새 주문이 오면 딩동 차임벨이 울려요.');
+      ensureChime();
+    } else {
+      state.alarmOn = false;
+      state.chimeMuted = false;
+      try { sessionStorage.removeItem('agumagu_alarm_on'); } catch (e) {}
+      stopChimeTimer();
+      updateAlarmButton();
+      toast('알람을 껐어요.');
+    }
+  }
+
+  function requestWakeLock() {
+    if (!navigator.wakeLock || !navigator.wakeLock.request) return;
+    navigator.wakeLock.request('screen').then(function (wl) {
+      state.wakeLock = wl;
+      try { wl.addEventListener('release', function () { state.wakeLock = null; }); } catch (e) {}
+    }).catch(function () {});
+  }
+
+  /* ------------------------------ 보드 렌더 ------------------------------ */
+  function orderRank(o) {
+    return ({ pending: 0, proposed: 1, confirmed: 2, completed: 3, rejected: 4, canceled: 5 })[o.status] || 9;
+  }
+  function sortOrders(a, b) {
+    var ra = orderRank(a), rb = orderRank(b);
+    if (ra !== rb) return ra - rb;
+    if (ra <= 1) return a.createdAt < b.createdAt ? -1 : 1;   /* 대기는 먼저 들어온 순 */
+    return a.createdAt < b.createdAt ? 1 : -1;
+  }
+  function filterOrders(list, f) {
+    var out = list.slice();
+    if (f === 'pending') out = out.filter(function (o) { return o.status === 'pending' || o.status === 'proposed'; });
+    else if (f === 'dine') out = out.filter(function (o) { return o.type === 'dine'; });
+    else if (f === 'takeout') out = out.filter(function (o) { return o.type === 'takeout'; });
+    else if (f === 'done') out = out.filter(function (o) { return ['completed', 'rejected', 'canceled'].indexOf(o.status) >= 0; });
+    return out.sort(sortOrders);
+  }
+
+  function cardHtml(o) {
+    var m = statusMeta(o);
+    var isDine = o.type === 'dine';
+    var lines = String(o.menuText || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    var h = '<article class="order-card ' + m.card + '" data-id="' + o.id + '">';
+    h += '<div class="oc-top"><div class="oc-no">' + esc(o.orderNo) + '</div>' +
+      '<div class="oc-pills"><span class="pill ' + (isDine ? 'pill-dine' : 'pill-takeout') + '">' + (isDine ? '🪑 매장 예약' : '🥡 포장 주문') + '</span>' +
+      '<span class="pill ' + m.pill + '">' + m.label + '</span></div></div>';
+    h += '<div class="oc-hero">' +
+      '<span class="oc-time">' + esc(o.time) + '</span>' +
+      '<span class="oc-party">' + (isDine ? (o.party + '명') : '🥡 픽업') + '</span>' +
+      '<span class="oc-date">' + esc(U.dateLabel(o.date)) + '</span>' +
+      '<span class="oc-total">' + esc(U.won(o.total)) + '</span></div>';
+    h += '<div class="oc-menu">' + lines.map(function (l) { return '<div>· ' + esc(l) + '</div>'; }).join('') + '</div>';
+    if (o.note) h += '<div class="oc-note">요청: ' + esc(o.note) + '</div>';
+    if (o.status === 'proposed' && o.proposedTime) {
+      h += '<div class="oc-proposed-box"><span>⏰ ' + esc(o.proposedTime) + '(으)로 조정 제안 중</span><span class="oc-elapsed">고객 응답 대기</span></div>';
+    }
+    if (o.status === 'rejected' && o.rejectReason) h += '<div class="oc-reason">사유: ' + esc(o.rejectReason) + '</div>';
+    if (o.status === 'canceled' && o.rejectReason) h += '<div class="oc-reason" style="background:#F3EAD8;color:var(--muted)">' + esc(o.rejectReason) + '</div>';
+    h += '<div class="oc-cust"><span>👤 ' + esc(o.name) + ' · <a href="tel:' + Sms.digitsOf(o.phone) + '">' + esc(o.phone) + '</a></span>' +
+      '<span class="oc-elapsed">' + esc(elapsedLabel(o.createdAt)) + ' 접수</span></div>';
+
+    h += '<div class="oc-actions">';
+    if (o.status === 'pending' || o.status === 'proposed') {
+      h += '<button type="button" class="btn btn-green oc-btn grow" data-act="accept">✅ 수락 · 완료 문자</button>' +
+        '<button type="button" class="btn btn-amber-outline oc-btn" data-act="adjust">⏰ ' + (o.status === 'proposed' ? '다시 제안' : '시간 조정') + '</button>' +
+        '<button type="button" class="btn btn-red-outline oc-btn" data-act="reject">✕ 불가 · 안내 문자</button>';
+    } else if (o.status === 'confirmed') {
+      h += '<button type="button" class="btn btn-green oc-btn" data-act="complete">' + (isDine ? '🎉 방문 완료' : '🛍️ 픽업 완료') + '</button>' +
+        '<button type="button" class="btn btn-ghost oc-btn" data-act="sms">📱 문자 다시 보내기</button>';
+    } else if (o.status === 'rejected') {
+      h += '<button type="button" class="btn btn-ghost oc-btn" data-act="sms">📱 불가 문자 다시 보내기</button>';
+    }
+    h += '</div></article>';
+    return h;
+  }
+
+  function renderAll() {
+    var os = state.orders || [];
+    $('n-all').textContent = os.length;
+    $('n-pending').textContent = os.filter(function (o) { return o.status === 'pending' || o.status === 'proposed'; }).length;
+    $('n-dine').textContent = os.filter(function (o) { return o.type === 'dine'; }).length;
+    $('n-takeout').textContent = os.filter(function (o) { return o.type === 'takeout'; }).length;
+    $('n-done').textContent = os.filter(function (o) { return ['completed', 'rejected', 'canceled'].indexOf(o.status) >= 0; }).length;
+
+    var list = filterOrders(os, state.filter);
+    $('orders-grid').innerHTML = list.map(cardHtml).join('');
+    $('empty-state').hidden = list.length > 0;
+  }
+
+  /* ------------------------------ 수락 / 불가 / 조정 / 완료 ------------------------------ */
+  function isMobileUA() {
+    return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  }
+  /* 모바일에서는 클릭(사용자 제스처) 안에서 바로 문자 앱을 열어 봅니다. (PC·태블릿 브라우저는 아래 모달의 버튼으로) */
+  function tryOpenSmsOnMobile(url) {
+    if (!isMobileUA()) return;
+    try {
+      var a = document.createElement('a');
+      a.href = url;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (e) {}
+  }
+
+  function acceptOrder(o) {
+    if (!o) return;
+    var msg = Sms.acceptMsg(o, CFG);
+    var url = Sms.buildUrl(o.phone, msg);
+    dismissAlertFor(o.id);
+    openSmsModal({ order: o, kind: 'accept', noStatus: false });
+    tryOpenSmsOnMobile(url);
+    updateSmsStatus('pending', '예약 완료 처리 중…');
+    API.updateOrderStatus(o.id, 'confirmed', {}, { pin: state.pin }).then(function (res) {
+      if (res && res.ok) {
+        updateSmsStatus('done', '✅ ' + (o.type === 'dine' ? '예약 완료' : '포장 접수') + ' 처리됐어요. 아래 문자를 보내 주세요.');
+      } else {
+        updateSmsStatus('warn', '확정 처리가 늦어지고 있어요. 목록에서 상태를 확인해 주세요.');
+      }
+      pollOnce();
+    }).catch(function () {
+      updateSmsStatus('warn', '확정 처리가 늦어지고 있어요. 목록에서 상태를 확인해 주세요.');
+    });
+  }
+
+  function rejectOrder(o) {
+    if (!o) return;
+    var msg = Sms.rejectMsg(o, '', CFG);
+    var url = Sms.buildUrl(o.phone, msg);
+    dismissAlertFor(o.id);
+    openSmsModal({ order: o, kind: 'reject', reason: '' });
+    tryOpenSmsOnMobile(url);
+    updateSmsStatus('pending', '불가 처리 중…');
+    API.updateOrderStatus(o.id, 'rejected', { reason: '' }, { pin: state.pin }).then(function (res) {
+      if (res && res.ok) {
+        updateSmsStatus('done', '✕ 불가 처리됐어요. 아래 문자를 보내 주세요. (사유는 선택)');
+      } else {
+        updateSmsStatus('warn', '처리가 늦어지고 있어요. 목록에서 상태를 확인해 주세요.');
+      }
+      pollOnce();
+    }).catch(function () {
+      updateSmsStatus('warn', '처리가 늦어지고 있어요. 목록에서 상태를 확인해 주세요.');
+    });
+  }
+
+  function completeOrder(o) {
+    if (!o) return;
+    API.updateOrderStatus(o.id, 'completed', {}, { pin: state.pin }).then(function (res) {
+      if (res && res.ok) {
+        toast(o.type === 'dine' ? '🎉 방문 완료로 표시했어요' : '🛍️ 픽업 완료로 표시했어요');
+      } else {
+        toast('처리하지 못했어요. 다시 시도해 주세요.', true);
+      }
+      pollOnce();
+    }).catch(function () { toast('처리하지 못했어요. 다시 시도해 주세요.', true); });
+  }
+
+  function resendSms(o) {
+    if (!o) return;
+    if (o.status === 'rejected') openSmsModal({ order: o, kind: 'reject', reason: o.rejectReason || '' });
+    else openSmsModal({ order: o, kind: 'accept' });
+    updateSmsStatus('done', '문자를 다시 보낼 수 있어요.');
+  }
+
+  function handleAct(act, o) {
+    if (act === 'accept') acceptOrder(o);
+    else if (act === 'reject') rejectOrder(o);
+    else if (act === 'adjust') openTimeModal(o);
+    else if (act === 'complete') completeOrder(o);
+    else if (act === 'sms') resendSms(o);
+  }
+
+  /* ------------------------------ 시간 조정 모달 ------------------------------ */
+  function openTimeModal(o) {
+    if (!o) return;
+    state.timeTargetId = o.id;
+    state.timeChoice = U.addMinutes(o.time, 15);
+    $('tm-order-no').textContent = o.orderNo + ' · ' + (o.type === 'dine' ? '🪑 매장 예약' : '🥡 포장 주문') + ' · 원래 시간 ' + o.time + ' (' + U.dateLabel(o.date) + ')';
+    renderTimeModal();
+    $('time-modal').hidden = false;
+  }
+
+  function renderTimeModal() {
+    var o = findOrder(state.timeTargetId);
+    if (!o) return;
+    var quicks = [15, 30, 45, 60];
+    $('tm-quick').innerHTML = quicks.map(function (m) {
+      var t = U.addMinutes(o.time, m);
+      return '<button type="button" class="' + (state.timeChoice === t ? 'selected' : '') + '" data-tm="' + t + '"><b>+' + m + '분</b><span>' + t + '</span></button>';
+    }).join('');
+    $('tm-grid').innerHTML = MENU.slots.map(function (sl) {
+      return '<button type="button" class="tm-slot' + (state.timeChoice === sl ? ' selected' : '') + '" data-tm="' + sl + '">' + sl + '</button>';
+    }).join('');
+    $('tm-preview').innerHTML = '제안 시간: <b>' + esc(o.time) + ' → ' + esc(state.timeChoice) + '</b>';
+  }
+
+  function sendProposal() {
+    var o = findOrder(state.timeTargetId);
+    if (!o || !state.timeChoice) return;
+    var nt = state.timeChoice;
+    $('tm-send').disabled = true;
+    API.updateOrderStatus(o.id, 'proposed', { proposedTime: nt }, { pin: state.pin }).then(function (res) {
+      $('tm-send').disabled = false;
+      if (res && res.ok) {
+        $('time-modal').hidden = true;
+        dismissAlertFor(o.id);
+        openSmsModal({ order: o, kind: 'propose', newTime: nt });
+        updateSmsStatus('done', '⏰ ' + nt + '(으)로 시간 조정을 제안했어요. 문자도 보내 보세요.');
+        pollOnce();
+      } else {
+        toast('제안을 보내지 못했어요. 다시 시도해 주세요.', true);
+      }
+    }).catch(function () {
+      $('tm-send').disabled = false;
+      toast('제안을 보내지 못했어요. 다시 시도해 주세요.', true);
+    });
+  }
+
+  /* ------------------------------ SMS 모달 ------------------------------ */
+  function openSmsModal(opts) {
+    state.sms = {
+      order: opts.order,
+      kind: opts.kind,
+      reason: opts.reason || '',
+      newTime: opts.newTime || ''
+    };
+    $('sms-modal').hidden = false;
+    renderSmsModal();
+  }
+
+  function smsMessage() {
+    var s = state.sms;
+    if (!s) return '';
+    if (s.kind === 'accept') return Sms.acceptMsg(s.order, CFG);
+    if (s.kind === 'reject') return Sms.rejectMsg(s.order, s.reason, CFG);
+    return Sms.proposeMsg(s.order, s.newTime, CFG);
+  }
+
+  function updateSmsStatus(kind, text) {
+    var el = $('sms-status');
+    el.className = 'sms-status' + (kind === 'done' ? ' done' : (kind === 'warn' ? ' warn' : ''));
+    el.textContent = text || '';
+  }
+
+  var PRESET_REASONS = ['만석', '재료 소진', '마감 임박'];
+
+  function renderSmsModal() {
+    var s = state.sms;
+    if (!s) return;
+    var o = s.order;
+    var titles = { accept: '✅ 수락 · 완료 문자', reject: '✕ 불가 · 안내 문자', propose: '⏰ 시간 조정 제안 문자' };
+    $('sms-title').textContent = titles[s.kind];
+    $('sms-to-name').textContent = o.name;
+    $('sms-to-phone').textContent = o.phone;
+    var msg = smsMessage();
+    var url = Sms.buildUrl(o.phone, msg);
+    $('sms-msg').textContent = msg;
+    var link = $('sms-link');
+    link.href = url;
+    link.className = 'btn btn-xl btn-block sms-link ' + (s.kind === 'accept' ? 'btn-green' : (s.kind === 'reject' ? 'btn-red' : 'btn-amber'));
+    link.dataset.smsUrl = url;
+    link.dataset.smsMsg = msg;
+    $('sms-call').href = 'tel:' + Sms.digitsOf(o.phone);
+
+    var isReject = s.kind === 'reject';
+    $('sms-reason-wrap').hidden = !isReject;
+    if (isReject) {
+      var custom = !!s.reason && PRESET_REASONS.indexOf(s.reason) < 0;
+      var chips = ['사유 없음'].concat(PRESET_REASONS).concat(['직접 입력']);
+      $('sms-reason-chips').innerHTML = chips.map(function (c) {
+        var sel = false;
+        if (c === '사유 없음') sel = !s.reason;
+        else if (c === '직접 입력') sel = custom;
+        else sel = (s.reason === c);
+        return '<button type="button" class="reason-chip' + (sel ? ' selected' : '') + '" data-reason="' + c + '">' + c + '</button>';
+      }).join('');
+      $('sms-reason-custom-wrap').hidden = !custom;
+      if (custom) $('sms-reason-custom').value = s.reason;
+    }
+  }
+
+  function applyRejectReason(reason) {
+    var s = state.sms;
+    if (!s || s.kind !== 'reject') return;
+    s.reason = String(reason || '').trim().slice(0, 30);
+    renderSmsModal();
+    API.updateOrderStatus(s.order.id, 'rejected', { reason: s.reason }, { pin: state.pin }).then(function () {
+      pollOnce();
+    }).catch(function () {});
+  }
+
+  function closeSmsModal() {
+    $('sms-modal').hidden = true;
+    state.sms = null;
+    setTimeout(maybeOpenAlert, 60);
+  }
+
+  /* ------------------------------ 설정 모달 ------------------------------ */
+  function allMenuItems() {
+    var out = [];
+    MENU.categories.forEach(function (c) { c.items.forEach(function (it) { out.push(it); }); });
+    return out;
+  }
+
+  function openSettings() {
+    var s = state.settings || { dineOpen: true, takeoutOpen: true, maxPerSlot: 3, soldOut: [] };
+    $('set-dine').checked = s.dineOpen !== false;
+    $('set-takeout').checked = s.takeoutOpen !== false;
+    state.maxVal = s.maxPerSlot || 3;
+    $('max-val').textContent = state.maxVal;
+    var sold = s.soldOut || [];
+    $('soldout-grid').innerHTML = allMenuItems().map(function (it) {
+      var on = sold.indexOf(it.id) >= 0;
+      return '<label class="so-item' + (on ? ' checked' : '') + '"><input type="checkbox" data-so="' + it.id + '"' + (on ? ' checked' : '') + '><span>' + esc(it.name) + '</span><small>' + U.won(it.price) + '</small></label>';
+    }).join('');
+    $('settings-modal').hidden = false;
+  }
+
+  function saveSettings() {
+    var patch = {
+      dineOpen: $('set-dine').checked,
+      takeoutOpen: $('set-takeout').checked,
+      maxPerSlot: state.maxVal,
+      soldOut: Array.prototype.map.call(document.querySelectorAll('[data-so]:checked'), function (c) { return c.dataset.so; })
+    };
+    $('set-save').disabled = true;
+    API.updateSettings(patch, state.pin).then(function (res) {
+      $('set-save').disabled = false;
+      if (res && res.ok) {
+        toast('설정을 저장했어요');
+        $('settings-modal').hidden = true;
+        pollOnce();
+      } else {
+        toast('설정을 저장하지 못했어요. 다시 시도해 주세요.', true);
+      }
+    }).catch(function () {
+      $('set-save').disabled = false;
+      toast('설정을 저장하지 못했어요. 다시 시도해 주세요.', true);
+    });
+  }
+
+  var confirmCb = null;
+  function openConfirm(title, text, cb) {
+    $('confirm-title').textContent = title;
+    $('confirm-text').textContent = text;
+    confirmCb = cb;
+    $('confirm-modal').hidden = false;
+  }
+  function closeConfirm() { $('confirm-modal').hidden = true; confirmCb = null; }
+
+  function resetDemo() {
+    API.resetDemo(state.pin).then(function () {
+      toast('데모 주문을 초기화했어요');
+      closeConfirm();
+      $('settings-modal').hidden = true;
+      $('alert-modal').hidden = true;
+      stopChimeTimer();
+      state.alertQueue = [];
+      state.modalId = '';
+      setTimeout(refreshBootstrap, 400);
+    }).catch(function () {
+      toast('초기화하지 못했어요. 다시 시도해 주세요.', true);
+    });
+  }
+
+  function refreshBootstrap() {
+    return API.listOrders(state.pin).then(function (res) {
+      if (res && res.ok) applyList(res, true);
+      else pollOnce();
+    }).catch(function () { pollOnce(); });
+  }
+
+  /* ------------------------------ CSV 다운로드 ------------------------------ */
+  function downloadCsv() {
+    var head = ['주문번호', '구분', '상태', '희망날짜', '희망시간', '인원', '메뉴내역', '합계금액', '이름', '전화번호', '요청사항', '조정시간', '거절사유', '접수시각', '확인시각', 'ID'];
+    function cell(v) {
+      var s = String(v == null ? '' : v);
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    var rows = [head.map(cell).join(',')];
+    state.orders.slice().sort(sortOrders).forEach(function (o) {
+      rows.push([o.orderNo, o.type === 'dine' ? '매장 예약' : '포장 주문', statusKo(o.status), o.date, o.time, o.party || '', o.menuText, o.total, o.name, o.phone, o.note, o.proposedTime, o.rejectReason, o.createdAt, o.confirmedAt, o.id].map(cell).join(','));
+    });
+    var csv = '\uFEFF' + rows.join('\r\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    var d = new Date();
+    a.href = URL.createObjectURL(blob);
+    a.download = 'agumagu_orders_' + d.getFullYear() + U.pad2(d.getMonth() + 1) + U.pad2(d.getDate()) + '_' + U.pad2(d.getHours()) + U.pad2(d.getMinutes()) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    toast('CSV 파일을 내려받았어요 (' + state.orders.length + '건)');
+  }
+
+  /* ------------------------------ 이벤트 ------------------------------ */
+  $('pin-go').addEventListener('click', tryEnter);
+  $('pin-input').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') tryEnter(); });
+  $('pin-input').addEventListener('input', function () { this.value = this.value.replace(/\D/g, '').slice(0, 4); });
+
+  $('btn-alarm').addEventListener('click', toggleAlarm);
+
+  $('btn-qr').addEventListener('click', function () {
+    var base = location.origin + location.pathname.replace(/admin\.html$/, '');
+    $('qr-dine-url').href = base + 'index.html?mode=dine';
+    $('qr-dine-url').textContent = base + 'index.html?mode=dine';
+    $('qr-takeout-url').href = base + 'index.html?mode=takeout';
+    $('qr-takeout-url').textContent = base + 'index.html?mode=takeout';
+    $('qr-modal').hidden = false;
+  });
+  $('qr-close').addEventListener('click', function () { $('qr-modal').hidden = true; });
+  $('empty-qr-btn').addEventListener('click', function () { $('btn-qr').click(); });
+
+  $('btn-settings').addEventListener('click', openSettings);
+  $('set-close').addEventListener('click', function () { $('settings-modal').hidden = true; });
+  $('set-save').addEventListener('click', saveSettings);
+  $('max-minus').addEventListener('click', function () { state.maxVal = Math.max(1, state.maxVal - 1); $('max-val').textContent = state.maxVal; });
+  $('max-plus').addEventListener('click', function () { state.maxVal = Math.min(8, state.maxVal + 1); $('max-val').textContent = state.maxVal; });
+  $('soldout-grid').addEventListener('change', function (ev) {
+    var cb = ev.target.closest('[data-so]');
+    if (!cb) return;
+    cb.closest('.so-item').classList.toggle('checked', cb.checked);
+  });
+  $('btn-reset').addEventListener('click', function () {
+    openConfirm('데모 주문 초기화', '모든 주문 내역이 지워지고 주문번호도 A-01 · P-01 부터 다시 시작합니다. 계속할까요?', resetDemo);
+  });
+  $('confirm-cancel').addEventListener('click', closeConfirm);
+  $('confirm-ok').addEventListener('click', function () { if (confirmCb) confirmCb(); });
+  $('btn-csv').addEventListener('click', downloadCsv);
+
+  $('filter-tabs').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-filter]');
+    if (!b) return;
+    state.filter = b.dataset.filter;
+    document.querySelectorAll('.ftab').forEach(function (x) { x.classList.toggle('active', x === b); });
+    renderAll();
+  });
+
+  $('orders-grid').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-act]');
+    if (!btn) return;
+    var card = btn.closest('.order-card');
+    if (!card) return;
+    var o = findOrder(card.dataset.id);
+    if (o) handleAct(btn.dataset.act, o);
+  });
+
+  /* 알림 팝업 버튼 */
+  $('al-accept').addEventListener('click', function () { acceptOrder(findOrder(state.modalId)); });
+  $('al-adjust').addEventListener('click', function () { openTimeModal(findOrder(state.modalId)); });
+  $('al-reject').addEventListener('click', function () { rejectOrder(findOrder(state.modalId)); });
+  $('al-mute').addEventListener('click', function () {
+    state.chimeMuted = !state.chimeMuted;
+    if (state.chimeMuted) { stopChimeTimer(); } else { ensureChime(); }
+    $('al-mute').textContent = state.chimeMuted ? '🔔 소리 켜기' : '🔕 소리 끄기';
+  });
+  $('al-later').addEventListener('click', function () {
+    dismissAlertFor(state.modalId);
+    toast('알림을 닫았어요. 목록에서 계속 처리할 수 있어요.');
+  });
+
+  /* 시간 조정 모달 */
+  $('tm-close').addEventListener('click', function () { $('time-modal').hidden = true; });
+  $('tm-quick').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-tm]');
+    if (!b) return;
+    state.timeChoice = b.dataset.tm;
+    renderTimeModal();
+  });
+  $('tm-grid').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-tm]');
+    if (!b) return;
+    state.timeChoice = b.dataset.tm;
+    renderTimeModal();
+  });
+  $('tm-send').addEventListener('click', sendProposal);
+
+  /* SMS 모달 */
+  $('sms-reason-chips').addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-reason]');
+    if (!b) return;
+    var r = b.dataset.reason;
+    if (r === '사유 없음') applyRejectReason('');
+    else if (r === '직접 입력') {
+      $('sms-reason-custom-wrap').hidden = false;
+      $('sms-reason-custom').focus();
+    } else applyRejectReason(r);
+  });
+  $('sms-reason-apply').addEventListener('click', function () {
+    applyRejectReason($('sms-reason-custom').value);
+  });
+  $('sms-copy').addEventListener('click', function () {
+    var msg = smsMessage();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = msg;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      toast('문구를 복사했어요');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(msg).then(function () { toast('문구를 복사했어요'); }).catch(fallback);
+    } else fallback();
+  });
+  $('sms-close').addEventListener('click', closeSmsModal);
+
+  /* 배경 클릭으로 닫기 (확인 모달·SMS 모달 등) */
+  ['time-modal', 'settings-modal', 'qr-modal', 'confirm-modal'].forEach(function (id) {
+    $(id).addEventListener('click', function (ev) { if (ev.target === this) this.hidden = true; });
+  });
+
+  document.addEventListener('click', function () {
+    if (state.alarmOn) { try { window.AgumaguChime.unlock(); } catch (e) {} }
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      pollOnce();
+      if (state.alarmOn && !state.wakeLock) requestWakeLock();
+    }
+  });
+
+  /* ------------------------------ 시작 ------------------------------ */
+  (function init() {
+    if (CFG.SHOP_SUBTITLE) $('pin-sub').textContent = CFG.SHOP_SUBTITLE;
+    var savedPin = null;
+    try { savedPin = sessionStorage.getItem('agumagu_admin_pin'); } catch (e) {}
+    if (savedPin) {
+      $('pin-input').value = savedPin;
+      tryEnter();
+    } else {
+      setTimeout(function () { try { $('pin-input').focus(); } catch (e) {} }, 200);
+    }
+  })();
+
+  /* 테스트·디버그용 훅 (읽기 전용으로 쓰임) */
+  window.__agumaguAdmin = {
+    state: state,
+    findOrder: findOrder,
+    getSmsState: function () { return state.sms; }
+  };
+})();
+</script>
+</body>
+</html>

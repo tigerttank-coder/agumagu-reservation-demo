@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF4E6">
+<title>아구마구 · QR 예약·포장 데모 허브</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+  body.qr-page { background: radial-gradient(circle at 50% -10%, #FFF6DC 0%, var(--bg) 46%); padding: 0 0 28px; }
+  .qr-wrap { max-width: 1120px; margin: 0 auto; padding: 16px 20px 0; }
+
+  .qr-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 10px; }
+  .qr-head h1 { font-size: 28px; font-weight: 900; letter-spacing: -.03em; line-height: 1.15; }
+  .qr-head h1 .en { color: var(--accent); letter-spacing: .02em; margin-right: 4px; }
+  .qr-head .sub { font-size: 14.5px; font-weight: 800; color: var(--teal); margin-top: 3px; }
+  .qr-head .sub2 { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+
+  .qr-hero { border-radius: 20px; overflow: hidden; border: 2px solid var(--line-strong); box-shadow: var(--shadow-md); background: #F3E3C8; margin-bottom: 14px; }
+  .qr-hero img { display: block; width: 100%; height: 164px; object-fit: cover; object-position: center 46%; }
+
+  .qr-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .qr-card { background: var(--paper); border: 2px solid var(--line-strong); border-radius: 24px; padding: 18px 20px 18px; box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 18px; position: relative; overflow: hidden; }
+  .qr-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; }
+  .qr-card.dine::before { background: var(--teal); }
+  .qr-card.takeout::before { background: var(--blue); }
+  .qr-card .qr-img-box { flex: none; width: 190px; height: 190px; border-radius: 16px; border: 2px solid var(--line-strong); background: #fff; padding: 8px; display: grid; place-items: center; }
+  .qr-card .qr-img-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .qr-card .qr-body { flex: 1; min-width: 0; }
+  .qr-card .pill { font-size: 15px; padding: 7px 13px; margin-bottom: 8px; }
+  .qr-card h2 { font-size: 25px; font-weight: 900; letter-spacing: -.02em; line-height: 1.2; }
+  .qr-card p { font-size: 13.5px; font-weight: 600; color: var(--muted); line-height: 1.5; margin-top: 5px; }
+  .qr-card .qr-url { font-size: 12px; font-weight: 700; color: var(--muted-2); word-break: break-all; margin-top: 7px; background: #F6EFDF; border-radius: 9px; padding: 6px 9px; }
+  .qr-card .btn { margin-top: 10px; width: 100%; height: 50px; font-size: 17px; border-radius: 13px; }
+  .qr-card.dine .btn { background: linear-gradient(180deg, #12807F, #0C5E5E); color: #fff; box-shadow: 0 4px 12px rgba(15, 110, 110, .25); }
+  .qr-card.takeout .btn { background: linear-gradient(180deg, #2B5EE0, #1D4ED8); color: #fff; box-shadow: 0 4px 12px rgba(29, 78, 216, .25); }
+
+  .qr-bottom { display: grid; grid-template-columns: 0.9fr 1.35fr; gap: 16px; margin-top: 14px; align-items: stretch; }
+  .qr-admin { background: var(--paper); border: 2px solid var(--line-strong); border-radius: 22px; padding: 16px 18px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+  .qr-admin .btn { height: 62px; font-size: 20px; border-radius: 16px; }
+  .qr-admin p { font-size: 13.5px; font-weight: 700; color: var(--muted); text-align: center; }
+  .qr-admin p strong { color: var(--accent); font-size: 18px; letter-spacing: .06em; }
+
+  .qr-steps { background: var(--paper); border: 2px solid var(--line-strong); border-radius: 22px; padding: 13px 18px 13px 16px; margin: 0; list-style: none; display: flex; flex-direction: column; justify-content: center; gap: 7px; }
+  .qr-steps li { display: flex; align-items: flex-start; gap: 9px; font-size: 15.5px; font-weight: 700; color: var(--ink-2); line-height: 1.42; }
+  .qr-steps li .num { flex: none; width: 25px; height: 25px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 14px; font-weight: 900; display: grid; place-items: center; margin-top: 1px; }
+  .qr-steps li b { color: var(--accent-ink); }
+
+  .qr-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .qr-foot a { font-weight: 800; }
+  .qr-foot .demo-badge { font-size: 12px; padding: 5px 10px; }
+
+  @media (max-width: 860px) {
+    .qr-cards, .qr-bottom { grid-template-columns: 1fr; }
+    .qr-head { flex-wrap: wrap; }
+    .qr-card .qr-img-box { width: 148px; height: 148px; }
+    .qr-hero img { height: 130px; }
+  }
+  @media (max-width: 440px) {
+    .qr-card { flex-direction: column; align-items: stretch; }
+    .qr-card .qr-img-box { width: 190px; height: 190px; margin: 0 auto; }
+  }
+</style>
+</head>
+<body class="qr-page">
+<div class="qr-wrap">
+
+  <header class="qr-head">
+    <div>
+      <h1><span class="en">AGUMAGU</span> · 아구마구</h1>
+      <p class="sub" id="qr-sub">요리비아구찜 → AGUMAGU · 1월 15일(금) 리뉴얼 오픈</p>
+      <p class="sub2" id="qr-meta">서울 강서구 화곡로68길 132, 1층 (등촌동) · 02-2658-0517 · 월~토 11:30~24:00 (LO 23:00) · 매달 1·3번째 일요일 휴무</p>
+    </div>
+    <span class="demo-badge">데모 · 실제 주문 X</span>
+  </header>
+
+  <div class="qr-hero"><img src="assets/agumagu-sign.jpg" alt="AGUMAGU 아구마구 간판"></div>
+
+  <section class="qr-cards">
+    <article class="qr-card dine">
+      <div class="qr-img-box"><img src="assets/qr-dine.png" alt="매장 예약 QR 코드"></div>
+      <div class="qr-body">
+        <span class="pill pill-dine">🪑 매장 예약 QR</span>
+        <h2>폰으로 찍으면 매장 예약</h2>
+        <p>인원 · 날짜 · 30분 시간대 선택 후 예약 신청. 사장님이 수락하면 3~5초 안에 예약 완료로 바뀝니다.</p>
+        <div class="qr-url" id="url-dine">index.html?mode=dine</div>
+        <a class="btn" id="link-dine" href="index.html?mode=dine">매장 예약 열기 →</a>
+      </div>
+    </article>
+
+    <article class="qr-card takeout">
+      <div class="qr-img-box"><img src="assets/qr-takeout.png" alt="포장 주문 QR 코드"></div>
+      <div class="qr-body">
+        <span class="pill pill-takeout">🥡 포장 주문 QR</span>
+        <h2>폰으로 찍으면 포장 주문</h2>
+        <p>메뉴 고르고 픽업 시간 선택(30분·45분·1시간 뒤·직접 선택). 조리 시작 안내까지 자동으로 옵니다.</p>
+        <div class="qr-url" id="url-takeout">index.html?mode=takeout</div>
+        <a class="btn" id="link-takeout" href="index.html?mode=takeout">포장 주문 열기 →</a>
+      </div>
+    </article>
+  </section>
+
+  <section class="qr-bottom">
+    <div class="qr-admin">
+      <a class="btn btn-primary" href="admin.html" target="_blank" rel="noopener">💻 사장님용 태블릿 보드 열기</a>
+      <p>데모 PIN <strong>0000</strong> · 태블릿(1280×800)에 최적화</p>
+      <a class="btn btn-ghost" id="sheet-link" href="#" target="_blank" rel="noopener" style="height:44px;font-size:14.5px">📊 주문이 쌓이는 구글 시트 보기</a>
+    </div>
+    <ol class="qr-steps">
+      <li><span class="num">1</span><span>태블릿에서 사장님 보드에 <b>PIN 0000</b>으로 입장 → <b>🔔 영업 시작 · 알람 켜기</b></span></li>
+      <li><span class="num">2</span><span>폰으로 QR을 찍고 <b>매장 예약</b> 또는 <b>포장 주문</b>을 신청</span></li>
+      <li><span class="num">3</span><span>3~5초 뒤 태블릿에 <b>딩동 알람</b> → <b>✅ 수락 · 완료 문자</b>를 누르면 폰이 <b>✅ 예약 완료!</b>로 자동 전환 + 문자 앱 열림!</span></li>
+    </ol>
+  </section>
+
+  <footer class="qr-foot">
+    <span>무료 구성 · GitHub Pages + Google Apps Script(3.5초 폴링) + Google Sheets</span>
+    <span class="demo-badge">데모 · 실제 주문 X</span>
+  </footer>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  var CFG = window.AGUMAGU_CONFIG || {};
+  var base = location.origin + location.pathname.replace(/qr\.html$/, '');
+  var dine = base + 'index.html?mode=dine';
+  var takeout = base + 'index.html?mode=takeout';
+
+  document.getElementById('url-dine').textContent = dine;
+  document.getElementById('link-dine').href = dine;
+  document.getElementById('url-takeout').textContent = takeout;
+  document.getElementById('link-takeout').href = takeout;
+
+  if (CFG.SHEET_URL) document.getElementById('sheet-link').href = CFG.SHEET_URL;
+  if (CFG.SHOP_SUBTITLE) document.getElementById('qr-sub').textContent = CFG.SHOP_SUBTITLE;
+  var meta = [CFG.SHOP_ADDRESS, CFG.SHOP_PHONE, CFG.SHOP_HOURS].filter(Boolean).join(' · ');
+  if (meta) document.getElementById('qr-meta').textContent = meta;
+})();
+</script>
+</body>
+</html>
