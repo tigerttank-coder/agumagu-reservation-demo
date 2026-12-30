@@ -12,7 +12,7 @@
    ===================================================================== */
 window.AGUMAGU_CONFIG = {
   MODE: 'gas',
-  API_BASE_URL: '',
+  API_BASE_URL: 'https://script.google.com/macros/s/AKfycbxBu1hhzeqgv7Kc-PJG2sXfflpv_GfdekHDvZbM1WlGbAQuf0hu-11UICPwmTIQs0oF/exec',
   POLL_MS: 3500,
   DEMO_PIN: '0000',
 
